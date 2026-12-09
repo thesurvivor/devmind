@@ -47,6 +47,7 @@ every replacement or deletion ────────────────�
 3. **Promotion.** At session end, ask of each short-term decision: if this were forgotten, would work go wrong? If yes, propose moving it to `decisions.md`; the developer confirms. Short-term decisions that are done or no longer matter are dropped.
 4. **Replacing.** Before recording a decision or lesson that touches older ones, find what it touches (`affects`, `depends`; `graph.mts who <id|path>`), say for each whether it is still true, partly stale or wrong, and what changes. The developer decides. Then delete the old entry, add the new one, and write one line in the session file: `AD-3 replaced by AD-7: <reason>`. Git keeps the old text.
 5. **Lessons** are written as `Avoid: … Instead: … Why: …`.
+6. **Checked facts.** A note that states a fact about the code or the work (in `working/current.md`, `semantic/lessons.md`, `semantic/index.md`) ends with `(checked YYYY-MM-DD: how)` once it was checked in a session by reading, running or searching, e.g. `(checked 2026-12-09: npm test 85/85)`. The mark says when and how a fact was last checked; it is not proof in a later session. Before stating it as current fact, check it again; the `how` says how. A note without a mark has never been checked. Decisions and persona rules carry their proof already (`source:`, `confirmed:`).
 
 Entry format, the same in `current.md`, `decisions.md` and `lessons.md`:
 
