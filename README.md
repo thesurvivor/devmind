@@ -106,7 +106,7 @@ Rules for this setup:
 
 Steps:
 1. Shallow-clone the repo into a temporary directory.
-2. Personal layer. If ~/.devmind/ doesn't exist yet, copy templates/personal/ there. Then interview me, one question at a time, for up to five rules I want in every project (for example: the language to talk to me in, commits and pushes, what needs my approval, what "done" means, accessibility or testing standards). Write each rule I confirm into ~/.devmind/persona.md as P-1, P-2, … with today's date, "source: setup" and "confirmed:" today. Mark a rule "hard" only if I say it must win over project rules. Fill in the "Who" line from my answers. examples/persona.md shows the format. If ~/.devmind/ already exists, skip this step.
+2. Personal layer. If ~/.devmind/ doesn't exist yet, copy templates/personal/ there. Then interview me, one question at a time, for up to five rules I want in every project (for example: the language to talk to me in, commits and pushes, what needs my approval, what "done" means, accessibility or testing standards). Write each rule I confirm into ~/.devmind/persona.md as P-1, P-2, … with today's date, "source: setup" and "confirmed:" today. Mark a rule "hard" only if I say it must win over project rules. Fill in the "Who" line from my answers. examples/persona.md shows the format. If ~/.devmind/ already exists, only copy the files from templates/personal/tools/ it doesn't have yet.
 3. Connect the personal layer to my agent, unless the "# devmind (personal layer)" block is already there:
    - Claude Code: append adapters/claude-code/global-CLAUDE.md to ~/.claude/CLAUDE.md (create the file if missing), and add "Edit(~/.devmind/persona.md)" and "Write(~/.devmind/persona.md)" to permissions.ask in ~/.claude/settings.json, keeping every existing entry.
    - Codex: append adapters/agents-md/global-AGENTS.md to $CODEX_HOME/AGENTS.md (default ~/.codex/AGENTS.md).
@@ -130,6 +130,7 @@ Run the same prompt in your next project: the personal layer is already there, s
   proposals/                      candidates ready for your decision
   topics/                         longer approved notes, read when a topic comes up
   projects.md                     projects that use devmind
+  tools/scan.mts                  counts candidate sightings, writes proposals
   README.md
 
 <repo>/.devmind/                  project layer (committed)
@@ -156,7 +157,7 @@ You mostly just work. The agent reads its memory at the start, keeps it current,
 | You say | The agent |
 |---|---|
 | *(nothing)* | applies persona and project rules, and names them ("per P-3, asking before I delete this") |
-| "No, always do it this way." | fixes it now and logs a candidate; on the second sighting it writes a proposal |
+| "No, always do it this way." | fixes it now and logs a candidate; `scan.mts` writes a proposal on the second sighting |
 | "Make this a global rule." | writes a proposal in `~/.devmind/proposals/` with the exact text |
 | "Approved." / "Change it to …" | moves the rule into `persona.md` (or `procedural/`) and marks the proposal `applied` |
 | "What did we decide about payments?" | answers from `decisions.md`, with the ids and the sessions they came from |

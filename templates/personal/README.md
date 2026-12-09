@@ -9,13 +9,14 @@ The part of devmind that is about you, not about a project. It lives on your mac
 | `candidates.md` | patterns seen but not approved yet (C-n) | agent |
 | `proposals/` | candidates ready for your decision | agent writes, you decide |
 | `projects.md` | projects that use devmind, for cross-project scans | agent |
+| `tools/scan.mts` | counts candidate sightings and writes proposals (no dependencies) | — |
 
 **Which layer?** Ask: is this about me, or about this project? About you: here. About the project: that project's `.devmind/`.
 
 **How a rule gets in.**
 
-1. You correct the agent or make a choice it had to ask about. The agent logs it in `candidates.md` (or bumps the count of an existing candidate).
-2. When a candidate is seen twice, or in two projects, the agent writes a proposal in `proposals/` with the exact rule text and the evidence.
+1. You correct the agent or make a choice it had to ask about. The agent links it to the candidate in `candidates.md` that says the same thing, or adds a new one, and tags the line in the session file `[pattern C-n]`. Deciding that two corrections are the same pattern is the agent's call; the scan only counts.
+2. The agent runs `node --no-warnings ~/.devmind/tools/scan.mts`. It reads the session files of every project in `projects.md`, updates each candidate's `seen` line, and writes `proposals/<date>-C-n.md` with the rule text and every source once a candidate is seen in two sessions. A sighting in a project without session files goes into the `evidence` list by hand; the scan keeps it.
 3. You approve, edit or reject it. Only an approved proposal becomes a `P-n` rule in `persona.md`. Saying "make this a global rule" skips step 1 and goes straight to a proposal.
 
 **Precedence.** A project rule wins over a persona rule when they conflict, and the agent says so. A persona rule marked `hard` wins everywhere.

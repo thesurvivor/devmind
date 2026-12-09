@@ -47,6 +47,7 @@ every replacement or deletion ────────────────�
 3. **Promotion.** At session end, ask of each short-term decision: if this were forgotten, would work go wrong? If yes, propose moving it to `decisions.md`; the developer confirms. Short-term decisions that are done or no longer matter are dropped.
 4. **Replacing.** Before recording a decision or lesson that touches older ones, find what it touches (`affects`, `depends`; `graph.mts who <id|path>`), say for each whether it is still true, partly stale or wrong, and what changes. The developer decides. Then delete the old entry, add the new one, and write one line in the session file: `AD-3 replaced by AD-7: <reason>`. Git keeps the old text.
 5. **Lessons** are written as `Avoid: … Instead: … Why: …`.
+6. **Checked facts.** A note that states a fact about the code or the work (in `working/current.md`, `semantic/lessons.md`, `semantic/index.md`) ends with `(checked YYYY-MM-DD: how)` once it was checked in a session by reading, running or searching, e.g. `(checked 2026-12-09: npm test 85/85)`. The mark says when and how a fact was last checked; it is not proof in a later session. Before stating it as current fact, check it again; the `how` says how. A note without a mark has never been checked. Decisions and persona rules carry their proof already (`source:`, `confirmed:`).
 
 Entry format, the same in `current.md`, `decisions.md` and `lessons.md`:
 
@@ -80,7 +81,7 @@ When a file is added to `procedural/`, add it to the list the agent loads (an `@
 - **End:**
   1. Rewrite `working/current.md` within its budget (6000 characters; `graph.mts check` fails past it): goal, work in progress, open questions, next step. Finished work goes to the session file.
   2. Write `episodic/sessions/YYYY-MM-DD-<topic>.md`: a 5–15 line summary (what was done, what broke, what was learned, whether this memory helped or got in the way), then a decision trace: one line per decision with its source, `[rule]`, `[AD-n]`, `[AV-n]`, `[P-n]` (a persona rule), `[memory note]` or `[own]`, and `[own, corrected]` when the developer later changed it.
-  3. Patterns about the developer (a correction, a repeated choice): log them as candidates in `~/.devmind/candidates.md` and tag the line `[pattern]` in the session file.
+  3. Patterns about the developer (a correction, a repeated choice): link each to a candidate in `~/.devmind/candidates.md` (or add one), tag the line `[pattern C-n]` in the session file, then run `node --no-warnings ~/.devmind/tools/scan.mts`. It writes a proposal once a candidate is seen in two sessions; mention new proposals to the developer.
   4. Decide, don't default, whether anything belongs in `lessons.md`.
   5. Put undecided suggestions in `proposals/`; ask about promoting short-term decisions (Memory flow, rules 1 and 3).
 
