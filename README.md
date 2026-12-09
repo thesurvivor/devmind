@@ -108,7 +108,7 @@ Steps:
 1. Shallow-clone the repo into a temporary directory.
 2. Personal layer. If ~/.devmind/ doesn't exist yet, copy templates/personal/ there. Then interview me, one question at a time, for up to five rules I want in every project (for example: the language to talk to me in, commits and pushes, what needs my approval, what "done" means, accessibility or testing standards). Write each rule I confirm into ~/.devmind/persona.md as P-1, P-2, … with today's date, "source: setup" and "confirmed:" today. Mark a rule "hard" only if I say it must win over project rules. Fill in the "Who" line from my answers. examples/persona.md shows the format. If ~/.devmind/ already exists, skip this step.
 3. Connect the personal layer to my agent, unless the "# devmind (personal layer)" block is already there:
-   - Claude Code: append adapters/claude-code/global-CLAUDE.md to ~/.claude/CLAUDE.md (create the file if missing).
+   - Claude Code: append adapters/claude-code/global-CLAUDE.md to ~/.claude/CLAUDE.md (create the file if missing), and add "Edit(~/.devmind/persona.md)" and "Write(~/.devmind/persona.md)" to permissions.ask in ~/.claude/settings.json, keeping every existing entry.
    - Codex: append adapters/agents-md/global-AGENTS.md to $CODEX_HOME/AGENTS.md (default ~/.codex/AGENTS.md).
    - Any other agent: tell me where it reads global instructions and ask before writing there.
 4. Project layer. If ./.devmind/ doesn't exist, copy templates/project/ there. Fill .devmind/working/current.md from what you can see (README, recent git log, branches) and ask me for the current goal. Fill .devmind/semantic/index.md with links to docs that already exist. Don't invent decisions or lessons.
@@ -173,6 +173,7 @@ The hooks are small on purpose. They gate only what is costly to get wrong, beca
 | `npm install <pkg>`, `-g` installs | asks you (a bare `npm install` passes) |
 | `rm` outside `/tmp` | asks you |
 | editing `CLAUDE.md`, `AGENTS.md`, `.devmind/procedural/` | asks you: procedure changes go through proposals |
+| editing `~/.devmind/persona.md` | asks you, in every project (a permission rule, not a hook) |
 | full rewrite of an existing `.devmind/` file | refused: memory is edited, never rewritten |
 | editing a file a long-term decision covers | no prompt; the agent is told which decisions apply |
 | ending a reply with a broken memory graph | the agent is sent back once to fix it |
@@ -190,14 +191,13 @@ The hooks are small on purpose. They gate only what is costly to get wrong, beca
 
 **Why markdown and not a vector database?** You can read it, diff it, review it in a PR and fix it with a text editor. The memory is small on purpose: the persona has a size budget, lessons stay under about 60 lines.
 
-**Does it cost context?** Yes, the always-loaded part: `persona.md`, `procedural/` and `working/current.md`. Keep them short; everything else is read only when needed.
+**Does it cost context?** Yes, the always-loaded part: `persona.md`, `procedural/` and `working/current.md`. Keep them short; everything else is read only when needed. `working/current.md` has a budget of 6000 characters (about 1.5k tokens) that `graph.mts check` enforces, so the Stop hook sends the agent back to trim it.
 
 **Can I use it without Claude Code?** Yes. Any agent that reads `AGENTS.md` gets the same layers; it reads the files at session start instead of importing them, and there are no hooks.
 
 ## Credits
 
 - Memory model: Sumers, Yao, Narasimhan, Griffiths, [Cognitive Architectures for Language Agents](https://arxiv.org/abs/2309.02427) (2023).
-- Built while making [Respec](https://getrespec.dev), where it has run since December 2026.
 
 ## License
 

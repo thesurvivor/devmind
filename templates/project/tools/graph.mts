@@ -8,6 +8,9 @@ export type Entry = { id: string; date: string; text: string; file: string; affe
 export type Graph = { root: string; entries: Entry[] };
 
 const ENTRY_FILES = [".devmind/semantic/decisions.md", ".devmind/semantic/lessons.md", ".devmind/working/current.md"];
+// Working memory loads into every session (and again after each compaction), so it has a size budget.
+const WORKING = ".devmind/working/current.md";
+const WORKING_BUDGET = 6000; // characters, about 1.5k tokens
 const HEAD = /^- \*\*((?:AD|AV)-\d+)\*\* \((\d{4}-\d{2}-\d{2})\) (.+)$/;
 const META = /^\s+affects: (.+?) · depends: (.+?) · source: (.+)$/;
 
@@ -32,6 +35,10 @@ export function load(root: string): Graph {
 /** Problems that make the memory unreliable; empty when it is consistent. */
 export function check(g: Graph): string[] {
   const errors: string[] = [];
+  const working = join(g.root, WORKING);
+  const size = existsSync(working) ? readFileSync(working, "utf8").length : 0;
+  if (size > WORKING_BUDGET)
+    errors.push(`${WORKING}: ${size} characters, budget ${WORKING_BUDGET}. Keep goal, work in progress, open questions and next step; move finished work to the session file.`);
   const ids = new Map<string, Entry>();
   for (const e of g.entries) {
     if (ids.has(e.id)) errors.push(`${e.id}: defined twice (${ids.get(e.id)!.file}, ${e.file})`);

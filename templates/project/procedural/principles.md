@@ -40,3 +40,4 @@ Decide how the work will be checked before starting, and finish when the check p
 
 - **Memory files are edited, not rewritten.** Change `.devmind/` files with small exact edits; read a file in full before rewriting it.
 - **Suggestions go to proposals.** A suggestion the developer hasn't decided yet goes into `.devmind/proposals/` before the session ends, so it isn't lost.
+- **Keep tool output small.** Search before reading, read long files in parts, and trim command output (`tail`, `--stat`, `-q`): every line of output stays in context for the rest of the session.

@@ -78,7 +78,7 @@ When a file is added to `procedural/`, add it to the list the agent loads (an `@
 
 - **Start:** `working/current.md` and `procedural/` are loaded. Open `semantic/lessons.md` before touching an area a lesson names.
 - **End:**
-  1. Rewrite `working/current.md`.
+  1. Rewrite `working/current.md` within its budget (6000 characters; `graph.mts check` fails past it): goal, work in progress, open questions, next step. Finished work goes to the session file.
   2. Write `episodic/sessions/YYYY-MM-DD-<topic>.md`: a 5–15 line summary (what was done, what broke, what was learned, whether this memory helped or got in the way), then a decision trace: one line per decision with its source, `[rule]`, `[AD-n]`, `[AV-n]`, `[P-n]` (a persona rule), `[memory note]` or `[own]`, and `[own, corrected]` when the developer later changed it.
   3. Patterns about the developer (a correction, a repeated choice): log them as candidates in `~/.devmind/candidates.md` and tag the line `[pattern]` in the session file.
   4. Decide, don't default, whether anything belongs in `lessons.md`.

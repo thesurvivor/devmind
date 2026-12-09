@@ -45,6 +45,14 @@ test("check reports duplicates, broken links, missing paths and sessions", () =>
     assert.ok(r.stdout.includes(msg), `expected "${msg}" in:\n${r.stdout}`);
 });
 
+test("check fails when working memory passes its budget", () => {
+  const root = install();
+  appendFileSync(join(root, ".devmind/working/current.md"), "x".repeat(6000));
+  const r = run(root, ".devmind/tools/graph.mts", ["check"]);
+  assert.notEqual(r.status, 0);
+  assert.match(r.stdout + r.stderr, /current\.md: \d+ characters, budget 6000/);
+});
+
 test("who lists the decisions that cover a path", () => {
   const root = install();
   mkdirSync(join(root, "src/auth"), { recursive: true });
