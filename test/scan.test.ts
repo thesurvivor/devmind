@@ -1,16 +1,19 @@
 // Installs the personal layer and two projects into a throwaway home, then runs the scan the way
 // the session routine does.
-import { test } from "node:test";
+import { after, test } from "node:test";
 import assert from "node:assert/strict";
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 
 const repo = join(import.meta.dirname, "..");
+const roots: string[] = [];
+after(() => roots.forEach((r) => rmSync(r, { recursive: true, force: true })));
 
 function setup(sessions: Record<string, Record<string, string>>, candidates: string) {
   const root = mkdtempSync(join(tmpdir(), "devmind-scan-"));
+  roots.push(root);
   const home = join(root, ".devmind");
   cpSync(join(repo, "templates/personal"), home, { recursive: true });
   const projects: string[] = [];
@@ -70,4 +73,52 @@ test("a [pattern] line without a known candidate fails the scan", () => {
   assert.equal(r.status, 1);
   assert.match(r.stdout, /without a candidate id: shop\/2026-01-10-cart/);
   assert.match(r.stdout, /no such candidate in candidates.md: shop\/2026-01-10-cart: C-7/);
+});
+
+test("an open proposal gets later sources; a decided one is left alone", () => {
+  const home = setup({
+    shop: { "2026-01-10-cart.md": "- a [pattern C-1]\n- b [pattern C-2]\n", "2026-01-11-pay.md": "- a [pattern C-1]\n- b [pattern C-2]\n" },
+  }, C1 + "- **C-2** (2026-01-10) Keep diffs small.\n");
+  assert.equal(scan(home).status, 0);
+  const [p1, p2] = proposals(home).sort();
+  const decided = join(home, "proposals", p2);
+  writeFileSync(decided, readFileSync(decided, "utf8").replace("Status: open", "Status: rejected"));
+  const before = readFileSync(decided, "utf8");
+
+  writeFileSync(join(home, "..", "shop/.devmind/episodic/sessions/2026-01-12-ship.md"), "- c [pattern C-1]\n- c [pattern C-2]\n");
+  const r = scan(home);
+  assert.match(r.stdout, new RegExp(`proposal evidence updated: proposals/${p1}`));
+  const body = readFileSync(join(home, "proposals", p1), "utf8");
+  assert.match(body, /## Evidence \(3 sessions\)[\s\S]*shop\/2026-01-12-ship: c/);
+  assert.match(body, /Ask before adding a dependency\./);
+  assert.equal(readFileSync(decided, "utf8"), before);
+  assert.equal(proposals(home).length, 2);
+});
+
+test("every tag on a line counts; malformed ids fail", () => {
+  const home = setup({
+    shop: { "2026-01-10-cart.md": "- both [pattern C-1] [pattern C-2]\n- bad [pattern C-x]\n" },
+  }, C1 + "- **C-2** (2026-01-10) Keep diffs small.\n");
+  const r = scan(home);
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /C-1: seen 1\nC-2: seen 1/);
+  assert.match(r.stdout, /no such candidate in candidates.md: shop\/2026-01-10-cart: C-x/);
+});
+
+test("a corrected tag drops its old sighting; hand-logged evidence stays", () => {
+  const home = setup({ shop: { "2026-01-10-cart.md": "- x [pattern C-1]\n" } }, C1 + "- **C-2** (2026-01-10) Keep diffs small.\n");
+  assert.equal(scan(home).status, 0);
+  const cands = join(home, "candidates.md");
+  writeFileSync(cands, readFileSync(cands, "utf8").replace("evidence: shop/2026-01-10-cart", "evidence: shop/2026-01-10-cart, cli/2026-01-09-flags"));
+  writeFileSync(join(home, "..", "shop/.devmind/episodic/sessions/2026-01-10-cart.md"), "- x [pattern C-2]\n");
+  writeFileSync(join(home, "..", "shop/.devmind/episodic/sessions/2026-01-11-pay.md"), "- y [pattern C-1]\n");
+  assert.equal(scan(home).status, 0);
+  assert.match(readFileSync(cands, "utf8"), /C-1.*\n  seen: 2 · projects: cli, shop · evidence: cli\/2026-01-09-flags, shop\/2026-01-11-pay\n/);
+});
+
+test("two projects with the same folder name fail the scan", () => {
+  const home = setup({ "a/shop": { "2026-01-10-cart.md": "- x [pattern C-1]\n" }, "b/shop": { "2026-01-10-cart.md": "- x [pattern C-1]\n" } }, C1);
+  const r = scan(home);
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /two projects named shop in projects.md/);
 });
