@@ -10,12 +10,14 @@ The part of devmind that is about you, not about a project. It lives on your mac
 | `proposals/` | candidates ready for your decision | agent writes, you decide |
 | `projects.md` | projects that use devmind, for cross-project scans | agent |
 | `tools/scan.mts` | counts candidate sightings and writes proposals (no dependencies) | — |
+| `tools/flag.mts` | Claude Code `UserPromptSubmit` hook: queues messages that look like a correction or a standing preference (English and Turkish cues, no model call) | — |
+| `flags.md` | that queue; the agent empties its project's lines at session end | hook, agent |
 
 **Which layer?** Ask: is this about me, or about this project? About you: here. About the project: that project's `.devmind/`.
 
 **How a rule gets in.**
 
-1. You correct the agent or make a choice it had to ask about. The agent links it to the candidate in `candidates.md` that says the same thing, or adds a new one, and tags the line in the session file `[pattern C-n]`. Deciding that two corrections are the same pattern is the agent's call; the scan only counts.
+1. You correct the agent or make a choice it had to ask about. With Claude Code, the flag hook queues the message in `flags.md` and tells the agent. At session end the agent links it to the candidate in `candidates.md` that says the same thing, or adds a new one, and tags the line in the session file `[pattern C-n]`. It then deletes its project's lines from `flags.md`, including the false alarms. Deciding that two corrections are the same pattern is the agent's call; the scan only counts.
 2. The agent runs `node --no-warnings ~/.devmind/tools/scan.mts`. It reads the session files of every project in `projects.md`, updates each candidate's `seen` line, and writes `proposals/<date>-C-n.md` with the rule text and every source once a candidate is seen in two sessions. A sighting in a project without session files goes into the `evidence` list by hand; the scan keeps it.
 3. You approve, edit or reject it. Only an approved proposal becomes a `P-n` rule in `persona.md`. Saying "make this a global rule" skips step 1 and goes straight to a proposal.
 
