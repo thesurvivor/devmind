@@ -1,0 +1,87 @@
+// Installs the templates into a throwaway project the way the install prompt does, then checks
+// the memory graph and the Claude Code guard against it.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { cpSync, mkdirSync, mkdtempSync, appendFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+
+const repo = join(import.meta.dirname, "..");
+
+function install(): string {
+  const root = mkdtempSync(join(tmpdir(), "devmind-"));
+  cpSync(join(repo, "templates/project"), join(root, ".devmind"), { recursive: true });
+  cpSync(join(repo, "adapters/claude-code/hooks"), join(root, ".claude/hooks"), { recursive: true });
+  return root;
+}
+
+const run = (root: string, script: string, args: string[] = [], input = "") =>
+  spawnSync(process.execPath, ["--no-warnings", script, ...args], { cwd: root, input, encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: root } });
+
+const decisions = (root: string, body: string) => appendFileSync(join(root, ".devmind/semantic/decisions.md"), body);
+
+test("fresh install passes the check", () => {
+  const r = run(install(), ".devmind/tools/graph.mts", ["check"]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /memory graph ok: 0 entries/);
+});
+
+test("check reports duplicates, broken links, missing paths and sessions", () => {
+  const root = install();
+  mkdirSync(join(root, "src"));
+  writeFileSync(join(root, ".devmind/episodic/sessions/2026-01-15-auth.md"), "# auth\n");
+  decisions(root, [
+    "- **AD-1** (2026-01-15) Good entry.",
+    "  affects: src/ · depends: — · source: 2026-01-15-auth",
+    "- **AD-1** (2026-01-16) Same id again.",
+    "  affects: gone/ · depends: AD-9 · source: 2026-01-16-missing",
+    "- **AD-2** (2026-01-17) No meta line.",
+    "",
+  ].join("\n"));
+  const r = run(root, ".devmind/tools/graph.mts", ["check"]);
+  assert.equal(r.status, 1);
+  for (const msg of ["AD-1: defined twice", "depends on AD-9", "affects gone/", "source session 2026-01-16-missing", "AD-2: missing"])
+    assert.ok(r.stdout.includes(msg), `expected "${msg}" in:\n${r.stdout}`);
+});
+
+test("who lists the decisions that cover a path", () => {
+  const root = install();
+  mkdirSync(join(root, "src/auth"), { recursive: true });
+  writeFileSync(join(root, ".devmind/episodic/sessions/2026-01-15-auth.md"), "# auth\n");
+  decisions(root, "- **AD-1** (2026-01-15) Sessions live in SQLite.\n  affects: src/auth/ · depends: — · source: 2026-01-15-auth\n");
+  assert.match(run(root, ".devmind/tools/graph.mts", ["who", "src/auth/session.ts"]).stdout, /AD-1 .*Sessions live in SQLite/);
+});
+
+test("guard asks, denies or informs where it should", () => {
+  const root = install();
+  mkdirSync(join(root, "src/auth"), { recursive: true });
+  writeFileSync(join(root, ".devmind/episodic/sessions/2026-01-15-auth.md"), "# auth\n");
+  decisions(root, "- **AD-1** (2026-01-15) Sessions live in SQLite.\n  affects: src/auth/ · depends: — · source: 2026-01-15-auth\n");
+  const guard = (tool_name: string, tool_input: object) => {
+    const out = run(root, ".claude/hooks/devmind-guard.mts", [], JSON.stringify({ tool_name, tool_input })).stdout.trim();
+    return out ? JSON.parse(out).hookSpecificOutput : null;
+  };
+  assert.equal(guard("Bash", { command: "git add . && git commit -m x" }).permissionDecision, "ask");
+  assert.equal(guard("Bash", { command: "npm install left-pad" }).permissionDecision, "ask");
+  assert.equal(guard("Bash", { command: "npm install" }), null);
+  assert.equal(guard("Write", { file_path: join(root, ".devmind/semantic/lessons.md") }).permissionDecision, "deny");
+  assert.equal(guard("Edit", { file_path: "AGENTS.md" }).permissionDecision, "ask");
+  assert.match(guard("Edit", { file_path: "src/auth/session.ts" }).additionalContext, /AD-1/);
+  assert.equal(guard("Edit", { file_path: "README.md" }), null);
+});
+
+test("stop check sends the agent back once when the graph is broken", () => {
+  const root = install();
+  decisions(root, "- **AD-1** (2026-01-15) No meta line.\n");
+  const stop = (input: object) => run(root, ".claude/hooks/devmind-stop-check.mts", [], JSON.stringify(input)).stdout.trim();
+  assert.equal(JSON.parse(stop({})).decision, "block");
+  assert.equal(stop({ stop_hook_active: true }), "");
+});
+
+test("works in a project whose package.json says commonjs", () => {
+  const root = install();
+  writeFileSync(join(root, "package.json"), JSON.stringify({ type: "commonjs" }));
+  const r = run(root, ".devmind/tools/graph.mts", ["check"]);
+  assert.equal(r.status, 0, r.stderr);
+});
