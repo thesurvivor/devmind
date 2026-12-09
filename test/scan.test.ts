@@ -122,3 +122,26 @@ test("two projects with the same folder name fail the scan", () => {
   assert.equal(r.status, 1);
   assert.match(r.stdout, /two projects named shop in projects.md/);
 });
+
+test("an open proposal follows its evidence down; quoted status text doesn't reopen a decided one", () => {
+  const home = setup({
+    shop: { "2026-01-10-cart.md": "- a [pattern C-1]\n- Status: open [pattern C-2]\n", "2026-01-11-pay.md": "- b [pattern C-1]\n- b [pattern C-2]\n" },
+  }, C1 + "- **C-2** (2026-01-10) Keep diffs small.\n");
+  assert.equal(scan(home).status, 0);
+  const [p1, p2] = proposals(home).sort();
+  const decided = join(home, "proposals", p2);
+  writeFileSync(decided, readFileSync(decided, "utf8").replace(/^Status: open/m, "Status: rejected"));
+  const before = readFileSync(decided, "utf8");
+
+  const sessions = join(home, "..", "shop/.devmind/episodic/sessions");
+  writeFileSync(join(sessions, "2026-01-11-pay.md"), "- b\n- c [pattern C-2]\n");
+  assert.equal(scan(home).status, 0);
+  const body = readFileSync(join(home, "proposals", p1), "utf8");
+  assert.match(body, /## Evidence \(1 sessions\)\n\n- shop\/2026-01-10-cart: a\n$/);
+  assert.equal(readFileSync(decided, "utf8"), before);
+
+  writeFileSync(join(sessions, "2026-01-10-cart.md"), "- a\n");
+  assert.equal(scan(home).status, 0);
+  assert.match(readFileSync(join(home, "proposals", p1), "utf8"), /## Evidence \(0 sessions\)\n\n$/);
+  assert.equal(proposals(home).length, 2);
+});

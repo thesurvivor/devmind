@@ -78,13 +78,13 @@ export function scan(home: string, today: string): Result {
   const written: string[] = [];
   const updated: string[] = [];
   for (const c of candidates) {
-    if (c.evidence.size < 2) continue;
     const old = existing.find((f) => f.endsWith(`-${c.id}.md`));
     if (old) {
-      // The scan owns the evidence section of an open proposal; the rule text and a decided status stay as they are.
+      // The scan owns the evidence section of an open proposal, at any count, so it never shows stale sources;
+      // the rule text and a decided status stay as they are. Status is read above the evidence, never from it.
       const body = readFileSync(join(dir, old), "utf8");
       const at = body.indexOf("## Evidence");
-      if (!body.includes("Status: open") || at < 0) continue;
+      if (at < 0 || !/^Status: open/m.test(body.slice(0, at))) continue;
       const next = body.slice(0, at) + evidenceSection(c);
       if (next !== body) {
         writeFileSync(join(dir, old), next);
@@ -92,6 +92,7 @@ export function scan(home: string, today: string): Result {
       }
       continue;
     }
+    if (c.evidence.size < 2) continue;
     const file = `${today}-${c.id}.md`;
     writeFileSync(join(dir, file), [
       `# Proposal: ${c.id} as a persona rule`,
