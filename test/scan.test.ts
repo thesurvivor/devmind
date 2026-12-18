@@ -67,6 +67,22 @@ test("one sighting stays a candidate; evidence logged by hand counts", () => {
   assert.equal(proposals(home).length, 1);
 });
 
+test("a comma inside a note on hand-logged evidence doesn't split it into two sightings", () => {
+  const home = setup({ shop: { "2026-01-10-cart.md": "# cart\n" } },
+    `${C1}  seen: 1 · projects: cli · evidence: cli/conversation 2026-01-11 (no session files, so logged by hand)\n`);
+  assert.equal(scan(home).status, 0);
+  assert.match(readFileSync(join(home, "candidates.md"), "utf8"),
+    /C-1.*\n  seen: 1 · projects: cli · evidence: cli\/conversation 2026-01-11 \(no session files, so logged by hand\)\n/);
+  assert.equal(proposals(home).length, 0);
+});
+
+test("a tag quoted in inline code is a mention, not a sighting", () => {
+  const home = setup({ shop: { "2026-01-10-cart.md": "- the routine tags lines `[pattern C-n]`\n- a tag looks like `[pattern C-1]`\n" } }, C1);
+  const r = scan(home);
+  assert.equal(r.status, 0, r.stdout);
+  assert.match(readFileSync(join(home, "candidates.md"), "utf8"), /C-1.*\n  seen: 0 /);
+});
+
 test("a [pattern] line without a known candidate fails the scan", () => {
   const home = setup({ shop: { "2026-01-10-cart.md": "- something [pattern]\n- other [pattern C-7]\n" } }, C1);
   const r = scan(home);

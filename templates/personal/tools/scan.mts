@@ -14,7 +14,8 @@ const PROJECT = /^- `([^`]+)`/;
 type Candidate = { id: string; text: string; line: number; hasMeta: boolean; evidence: Map<string, string> };
 export type Result = { candidates: Candidate[]; written: string[]; updated: string[]; problems: string[] };
 
-const list = (s: string) => s.split(",").map((x) => x.trim()).filter((x) => x && x !== "—" && x !== "…");
+// A comma inside parentheses belongs to a note on one source, not to the list.
+const list = (s: string) => s.split(/,(?![^(]*\))/).map((x) => x.trim()).filter((x) => x && x !== "—" && x !== "…");
 const evidenceSection = (c: Candidate) => [
   `## Evidence (${c.evidence.size} sessions)`,
   "",
@@ -54,7 +55,8 @@ export function scan(home: string, today: string): Result {
       const source = `${name}/${f.slice(0, -3)}`;
       for (const s of readFileSync(join(dir, f), "utf8").split("\n")) {
         const text = s.replace(TAGS, "").replace(/^\s*-\s*/, "").trim();
-        for (const [, raw] of s.matchAll(TAGS)) {
+        // A tag inside inline code is a mention (e.g. a summary of the routine), not a sighting.
+        for (const [, raw] of s.replace(/`[^`]*`/g, "").matchAll(TAGS)) {
           const id = raw.trim();
           if (!id) problems.push(`[pattern] without a candidate id: ${source}: ${s.trim()}`);
           else if (!byId.has(id)) problems.push(`no such candidate in candidates.md: ${source}: ${id}`);
