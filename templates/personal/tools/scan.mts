@@ -10,9 +10,9 @@ const HEAD = /^- \*\*(C-\d+)\*\* \((\d{4}-\d{2}-\d{2})\) (.+)$/;
 const META = /^\s+seen: /;
 const TAGS = /\[pattern([^\]]*)\]/g;
 const PROJECT = /^- `([^`]+)`/;
-// Hand-logged evidence reads `conversation <date> (note)`; a key with no space or parenthesis is a
-// session file name, rebuilt from the files. shortcut: a session file named with spaces counts as hand-logged.
-const SESSION_KEY = /^[^\s()/]+$/;
+// Session files must be named YYYY-MM-DD-<topic> (the scan skips and reports others), so a key of that
+// shape is rebuilt from the files and anything else, like `conversation <date> (note)`, was logged by hand.
+const SESSION_KEY = /^\d{4}-\d{2}-\d{2}-[^\s()/]+$/;
 
 type Candidate = { id: string; text: string; line: number; hasMeta: boolean; evidence: Map<string, string> };
 export type Result = { candidates: Candidate[]; written: string[]; updated: string[]; problems: string[] };
@@ -60,6 +60,10 @@ export function scan(home: string, today: string): Result {
   for (const [name, dir] of projects) {
     for (const f of readdirSync(dir).filter((f) => f.endsWith(".md")).sort()) {
       const source = `${name}/${f.slice(0, -3)}`;
+      if (!SESSION_KEY.test(f.slice(0, -3))) {
+        problems.push(`session file not named YYYY-MM-DD-<topic>, so not counted: ${source}`);
+        continue;
+      }
       for (const s of readFileSync(join(dir, f), "utf8").split("\n")) {
         const text = s.replace(TAGS, "").replace(/^\s*-\s*/, "").trim();
         // A tag inside inline code is a mention (e.g. a summary of the routine), not a sighting.
