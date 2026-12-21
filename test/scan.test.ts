@@ -140,6 +140,18 @@ test("evidence logged by hand before a project had session files survives its fi
     /C-1.*\n  seen: 2 · projects: shop · evidence: shop\/conversation 2026-01-10 \(no session files yet\), shop\/2026-01-12-pay\n/);
 });
 
+test("a renamed session file is counted once", () => {
+  const home = setup({ shop: { "2026-01-10-cart.md": "- x [pattern C-1]\n" } }, C1);
+  assert.equal(scan(home).status, 0);
+  const sessions = join(home, "..", "shop/.devmind/episodic/sessions");
+  rmSync(join(sessions, "2026-01-10-cart.md"));
+  writeFileSync(join(sessions, "2026-01-10-checkout.md"), "- x [pattern C-1]\n");
+  assert.equal(scan(home).status, 0);
+  assert.equal(scan(home).status, 0);
+  assert.match(readFileSync(join(home, "candidates.md"), "utf8"), /C-1.*\n  seen: 1 · projects: shop · evidence: shop\/2026-01-10-checkout\n/);
+  assert.equal(proposals(home).length, 0);
+});
+
 test("two projects with the same folder name fail the scan", () => {
   const home = setup({ "a/shop": { "2026-01-10-cart.md": "- x [pattern C-1]\n" }, "b/shop": { "2026-01-10-cart.md": "- x [pattern C-1]\n" } }, C1);
   const r = scan(home);

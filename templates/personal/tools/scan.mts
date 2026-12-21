@@ -10,6 +10,7 @@ const HEAD = /^- \*\*(C-\d+)\*\* \((\d{4}-\d{2}-\d{2})\) (.+)$/;
 const META = /^\s+seen: /;
 const TAGS = /\[pattern([^\]]*)\]/g;
 const PROJECT = /^- `([^`]+)`/;
+const SESSION_KEY = /^\d{4}-\d{2}-\d{2}-[^\s/]+$/;
 
 type Candidate = { id: string; text: string; line: number; hasMeta: boolean; evidence: Map<string, string> };
 export type Result = { candidates: Candidate[]; written: string[]; updated: string[]; problems: string[] };
@@ -44,11 +45,11 @@ export function scan(home: string, today: string): Result {
     if (!h) return;
     const hasMeta = META.test(lines[i + 1] ?? "");
     // Evidence from scanned projects is rebuilt from their session files, so a corrected tag drops out;
-    // evidence the agent logged by hand (no such session file, e.g. from before the project had any) is kept.
+    // evidence the agent logged by hand (`<project>/conversation <date> (note)`, not a session file name) is kept,
+    // so a renamed or deleted session file drops out instead of counting twice.
     const logged = (hasMeta ? list(/evidence: (.*)$/.exec(lines[i + 1])?.[1] ?? "") : []).filter((e) => {
       const [project, ...session] = e.split("/");
-      const dir = projects.get(project);
-      return !dir || !existsSync(join(dir, `${session.join("/")}.md`));
+      return !projects.has(project) || !SESSION_KEY.test(session.join("/"));
     });
     candidates.push({ id: h[1], text: h[3], line: i, hasMeta, evidence: new Map(logged.map((e) => [e, ""])) });
   });

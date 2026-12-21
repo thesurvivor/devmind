@@ -94,11 +94,12 @@ test("guard lets a commit and push through when the message being answered asks 
     })).stdout.trim();
     return out ? JSON.parse(out).hookSpecificOutput.permissionDecision : null;
   };
-  for (const ok of ["commit et ve pushla", "1. hookları kur\n2. commit et pushla pr aç", "Commit and push"]) {
+  for (const ok of ["commit et ve pushla", "1. hookları kur\n2. commit et pushla pr aç", "commit et pushla ve pr aç", "Commit and push."]) {
     say(ok);
     assert.equal(push(), null, ok);
   }
-  for (const no of ["commit et ama pushlama", "commit et ve pushla?", "don't commit and push yet", "pushla", "hookları kur"]) {
+  for (const no of ["commit et ama pushlama", "commit et ve pushla?", "don't commit and push yet", "pushla", "hookları kur",
+    "README'ye \"commit and push\" örneğini ekle", "commit et ve pushla dediğimde guard sessiz kalıyor"]) {
     say(no);
     assert.equal(push(), "ask", no);
   }

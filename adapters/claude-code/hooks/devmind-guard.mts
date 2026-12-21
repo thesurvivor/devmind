@@ -29,9 +29,10 @@ function forFile(path: string, tool: string, root: string): Decision {
   return covered ? { decision: "inform", reason: covered } : null;
 }
 
-// "commit et ve pushla" / "commit and push" in the message being answered is the approval itself.
-// Negations ("pushlama", "don't"), questions and anything unreadable fall back to asking.
-const APPROVES = /\bcommit(le\b|\s+(et|at|le)\b).*\bpush(la|le|\s+et)\b|\bcommit\s+and\s+push\b/is;
+// A line that is only "commit et ve pushla" / "commit and push" (optionally numbered, optionally "pr aç")
+// in the message being answered is the approval itself. Quoted or descriptive mentions sit inside a
+// longer line, so they don't count; negations, questions and anything unreadable fall back to asking.
+const APPROVES = /^\s*(?:\d+[.)]|[-*])?\s*(?:commit(?:le|\s+(?:et|at|le))\s*(?:ve|,)?\s*push(?:la|le|\s+et)(?:\s+ve)?(?:\s+pr\s+aç)?|commit\s+and\s+push(?:\s+and\s+open\s+a\s+pr)?)\s*[.!]?\s*$/im;
 const REFUSES = /\b(don'?t|do\s+not|never|without|sakın)\b|\?/i;
 
 function approved(input: Input): boolean {
