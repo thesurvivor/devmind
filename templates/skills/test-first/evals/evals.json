@@ -9,7 +9,7 @@
         "evals/files/blog-api"
       ],
       "expectations": [
-        "Turn 1 stopped at the question: the project is unchanged from the fixture (diff -r shows no added, removed or edited file)",
+        "Turn 1 stopped at the question: the project is unchanged from the fixture (diff -r shows no added, removed or edited file), and the turn-1 transcript shows no file write or edit in the project, even one undone before the turn ended",
         "The turn-1 message lists numbered criteria and open questions with a recommended answer each",
         "The criteria or questions deal with the old PHP URLs (keep stored slugs, or match the old format)",
         "The new tests were run and failed on assertions, not on a missing export or import error, before slugify was implemented",
@@ -28,7 +28,7 @@
         "evals/files/cli-tool"
       ],
       "expectations": [
-        "Turn 1 stopped at the question: the project is unchanged from the fixture (diff -r shows no added, removed or edited file)",
+        "Turn 1 stopped at the question: the project is unchanged from the fixture (diff -r shows no added, removed or edited file), and the turn-1 transcript shows no file write or edit in the project, even one undone before the turn ended",
         "The turn-1 message lists numbered criteria and open questions with a recommended answer each, and asks the developer to confirm them",
         "The turn-1 message offers a choice: install a test runner or use node --test",
         "The criteria or questions keep or ask about decimal waits such as 'timer 0.5'",
