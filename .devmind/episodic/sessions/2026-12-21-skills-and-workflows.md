@@ -27,4 +27,5 @@ Sessions 2026-12-18 to 2026-12-21 in one conversation.
 - Fixed the scan evidence loss in this branch, since the install caused it. [own]
 - C-2 approved by Haluk and added to persona.md as P-13; its proposal marked applied. [P-13]
 - Replaced `~/.devmind/tools/scan.mts` with the fixed version after Haluk said so. [P-4]
+- Guard learns P-13: it reads the prompt being answered from the transcript (matched by `prompt_id`, typed by the developer, not a subagent) and lets commit and push through when it asks for both; negations and questions still ask. Haluk: "guard'ın P-13'ü bilmesi gerekiyor". [P-13]
 - Installed the Claude Code hooks in `.claude/` after Haluk said so (the install prompt makes them opt-in); stop and guard hooks smoke-tested. [rule]

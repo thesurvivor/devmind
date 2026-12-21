@@ -62,7 +62,7 @@ Entry format, the same in `current.md`, `decisions.md` and `lessons.md`:
 
 - `node --no-warnings .devmind/tools/graph.mts check` validates the entries: duplicate ids, links to ids that don't exist, `affects` paths that are gone, missing source sessions.
 - `node --no-warnings .devmind/tools/graph.mts who <path|id>` shows which decisions and lessons cover a file, or what an entry depends on and what depends on it.
-- With Claude Code, `.claude/hooks/devmind-guard.mts` (PreToolUse) refuses full rewrites of existing memory files, asks before procedural changes, commits, pushes, discarding work, new dependencies and deletes, and tells the agent which decisions cover a file it is about to edit. `.claude/hooks/devmind-stop-check.mts` (Stop) sends the agent back once if the graph check fails. `.claude/hooks/devmind-precompact.mts` (PreCompact) tells the compaction summary to skip what these files hold, since they reload afterwards, and keep what is not written down yet.
+- With Claude Code, `.claude/hooks/devmind-guard.mts` (PreToolUse) refuses full rewrites of existing memory files, asks before procedural changes, commits and pushes (unless the message being answered asks for both), discarding work, new dependencies and deletes, and tells the agent which decisions cover a file it is about to edit. `.claude/hooks/devmind-stop-check.mts` (Stop) sends the agent back once if the graph check fails. `.claude/hooks/devmind-precompact.mts` (PreCompact) tells the compaction summary to skip what these files hold, since they reload afterwards, and keep what is not written down yet.
 
 ## Who may write where
 
