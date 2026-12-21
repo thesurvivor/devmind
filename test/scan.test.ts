@@ -132,6 +132,14 @@ test("a corrected tag drops its old sighting; hand-logged evidence stays", () =>
   assert.match(readFileSync(cands, "utf8"), /C-1.*\n  seen: 2 · projects: cli, shop · evidence: cli\/2026-01-09-flags, shop\/2026-01-11-pay\n/);
 });
 
+test("evidence logged by hand before a project had session files survives its first scan", () => {
+  const home = setup({ shop: { "2026-01-12-pay.md": "- y [pattern C-1]\n" } },
+    `${C1}  seen: 1 · projects: shop · evidence: shop/conversation 2026-01-10 (no session files yet)\n`);
+  assert.equal(scan(home).status, 0);
+  assert.match(readFileSync(join(home, "candidates.md"), "utf8"),
+    /C-1.*\n  seen: 2 · projects: shop · evidence: shop\/conversation 2026-01-10 \(no session files yet\), shop\/2026-01-12-pay\n/);
+});
+
 test("two projects with the same folder name fail the scan", () => {
   const home = setup({ "a/shop": { "2026-01-10-cart.md": "- x [pattern C-1]\n" }, "b/shop": { "2026-01-10-cart.md": "- x [pattern C-1]\n" } }, C1);
   const r = scan(home);

@@ -44,8 +44,12 @@ export function scan(home: string, today: string): Result {
     if (!h) return;
     const hasMeta = META.test(lines[i + 1] ?? "");
     // Evidence from scanned projects is rebuilt from their session files, so a corrected tag drops out;
-    // evidence the agent logged by hand for a project without session files is kept.
-    const logged = (hasMeta ? list(/evidence: (.*)$/.exec(lines[i + 1])?.[1] ?? "") : []).filter((e) => !projects.has(e.split("/")[0]));
+    // evidence the agent logged by hand (no such session file, e.g. from before the project had any) is kept.
+    const logged = (hasMeta ? list(/evidence: (.*)$/.exec(lines[i + 1])?.[1] ?? "") : []).filter((e) => {
+      const [project, ...session] = e.split("/");
+      const dir = projects.get(project);
+      return !dir || !existsSync(join(dir, `${session.join("/")}.md`));
+    });
     candidates.push({ id: h[1], text: h[3], line: i, hasMeta, evidence: new Map(logged.map((e) => [e, ""])) });
   });
   const byId = new Map(candidates.map((c) => [c.id, c]));

@@ -1,0 +1,30 @@
+# 2026-12-21 skills and workflows
+
+Sessions 2026-12-18 to 2026-12-21 in one conversation.
+
+- Shipped the scan-evidence fix as devmind#3 (merged 2026-12-18); cleaned up its branch.
+- Talked through where devmind goes: from a memory to a developer's mind. Rules become binding, repeated work becomes skills, skills chain into workflows; later a community site for skills and workflows. Decisions AD-1 to AD-8; design in `proposals/2026-12-21-skills-and-workflows.md`.
+- Checked in the Codex source (Context7): SKILL.md frontmatter matches Claude's; user skills live in `~/.agents/skills`, repo skills in `.agents/skills`; hooks have the same events, but PreToolUse has no `ask`.
+- Installed devmind in its own repo (branch `chore/devmind-self`).
+- Broke: installing here would have made `scan.mts` drop C-1's only evidence, logged by hand before this repo had session files. Fixed: hand-logged evidence is rebuilt only when that session file exists (test added, `npm test` 22/22; the new test fails without the fix).
+- Learned: I first said Codex user skills live in `~/.codex/skills`; wrong, only its system skills do.
+- Memory: the personal layer helped (P-3, P-11, P-12 applied); the project layer is new as of this session.
+
+## Decision trace
+
+- Committed, pushed and opened devmind#3 at once when Haluk said "commit et pushla ve pr aç". [pattern C-2] [P-3]
+- Deleted the merged `fix/scan-evidence` branch locally and on the remote after checking the PR was merged at the branch tip. [P-12]
+- Branched `chore/devmind-self` before the first edit. [P-11]
+- Recommended developing in this repo and trying features in a real project, not building inside respec-app. [own]
+- Every approved rule binding; `hard` only for persona-versus-project conflicts. [AD-1]
+- Strict triggering as call hook plus gate hook. [AD-2]
+- Skill first, with `[skill <name>]` in the trace. [AD-3]
+- Skill candidates from repeated `[own]` work; skills made only with the agent's skill creator. [AD-4]
+- Dependency choice with a reduced mode. [AD-5]
+- Name "workflow" for skills that chain skills. [AD-6]
+- Starter pack of three skills plus the `component` workflow. [AD-7]
+- test-first covers every code file, with a per-project exception list. [AD-8]
+- Fixed the scan evidence loss in this branch, since the install caused it. [own]
+- C-2 approved by Haluk and added to persona.md as P-13; its proposal marked applied. [P-13]
+- Replaced `~/.devmind/tools/scan.mts` with the fixed version after Haluk said so. [P-4]
+- Installed the Claude Code hooks in `.claude/` after Haluk said so (the install prompt makes them opt-in); stop and guard hooks smoke-tested. [rule]
