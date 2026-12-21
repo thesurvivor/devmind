@@ -152,6 +152,15 @@ test("a renamed session file is counted once", () => {
   assert.equal(proposals(home).length, 0);
 });
 
+test("a corrected tag in a session file without a date drops its sighting", () => {
+  const home = setup({ shop: { "notes.md": "- x [pattern C-1]\n" } }, C1);
+  assert.equal(scan(home).status, 0);
+  writeFileSync(join(home, "..", "shop/.devmind/episodic/sessions/notes.md"), "- x\n");
+  assert.equal(scan(home).status, 0);
+  assert.equal(scan(home).status, 0);
+  assert.match(readFileSync(join(home, "candidates.md"), "utf8"), /C-1.*\n  seen: 0 /);
+});
+
 test("two projects with the same folder name fail the scan", () => {
   const home = setup({ "a/shop": { "2026-01-10-cart.md": "- x [pattern C-1]\n" }, "b/shop": { "2026-01-10-cart.md": "- x [pattern C-1]\n" } }, C1);
   const r = scan(home);

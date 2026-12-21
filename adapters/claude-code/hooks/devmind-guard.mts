@@ -31,8 +31,10 @@ function forFile(path: string, tool: string, root: string): Decision {
 
 // A line that is only "commit et ve pushla" / "commit and push" (optionally numbered, optionally "pr aç")
 // in the message being answered is the approval itself. Quoted or descriptive mentions sit inside a
-// longer line, so they don't count; negations, questions and anything unreadable fall back to asking.
-const APPROVES = /^\s*(?:\d+[.)]|[-*])?\s*(?:commit(?:le|\s+(?:et|at|le))\s*(?:ve|,)?\s*push(?:la|le|\s+et)(?:\s+ve)?(?:\s+pr\s+aç)?|commit\s+and\s+push(?:\s+and\s+open\s+a\s+pr)?)\s*[.!]?\s*$/im;
+// longer line, and code blocks and > quotes are dropped first, so examples don't count; negations,
+// questions and anything unreadable fall back to asking.
+const EXAMPLES = /^ {0,3}(```|~~~)[\s\S]*?(^ {0,3}\1|(?![\s\S]))|^ {0,3}>.*$/gm;
+const APPROVES = /^ {0,3}(?:\d+[.)]|[-*])?\s*(?:commit(?:le|\s+(?:et|at|le))\s*(?:ve|,)?\s*push(?:la|le|\s+et)(?:\s+ve)?(?:\s+pr\s+aç)?|commit\s+and\s+push(?:\s+and\s+open\s+a\s+pr)?)\s*[.!]?\s*$/im;
 const REFUSES = /\b(don'?t|do\s+not|never|without|sakın)\b|\?/i;
 
 function approved(input: Input): boolean {
@@ -43,7 +45,7 @@ function approved(input: Input): boolean {
     const e = JSON.parse(line);
     const text = e.message?.content;
     if (e.type === "user" && e.promptId === input.prompt_id && e.origin?.kind === "human" && typeof text === "string")
-      return APPROVES.test(text) && !REFUSES.test(text);
+      return APPROVES.test(text.replace(EXAMPLES, "")) && !REFUSES.test(text);
   }
   return false;
 }

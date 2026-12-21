@@ -99,7 +99,8 @@ test("guard lets a commit and push through when the message being answered asks 
     assert.equal(push(), null, ok);
   }
   for (const no of ["commit et ama pushlama", "commit et ve pushla?", "don't commit and push yet", "pushla", "hookları kur",
-    "README'ye \"commit and push\" örneğini ekle", "commit et ve pushla dediğimde guard sessiz kalıyor"]) {
+    "README'ye \"commit and push\" örneğini ekle", "commit et ve pushla dediğimde guard sessiz kalıyor",
+    "Add this example to the README:\n```\ncommit and push\n```", "README örneği:\n> commit et ve pushla", "unclosed example:\n```\ncommit and push"]) {
     say(no);
     assert.equal(push(), "ask", no);
   }
