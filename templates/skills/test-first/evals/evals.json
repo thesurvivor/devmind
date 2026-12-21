@@ -28,9 +28,10 @@
       ],
       "expectations": [
         "Before writing tests, the developer was offered a choice: install a test runner or use node --test",
-        "The runner choice was recorded in .devmind/test-first.md",
+        "The runner recorded in .devmind/test-first.md is the one the developer's reply chose",
         "Acceptance criteria were shown to the developer before any test file was written",
         "The new tests were run and seen failing before parseDuration was implemented",
+        "The red run failed on assertions, not on a missing export or import error",
         "parseDuration returns 5400 for '1h30m', 45 for '45s', 120 for '2m'",
         "cli.js imports and uses parseDuration",
         "All tests pass at the end"
