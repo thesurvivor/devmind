@@ -1,0 +1,6 @@
+{
+  "name": "cli-tool",
+  "private": true,
+  "type": "module",
+  "bin": { "timer": "src/cli.js" }
+}

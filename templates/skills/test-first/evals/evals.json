@@ -1,0 +1,54 @@
+{
+  "skill_name": "test-first",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "blog-api projesinde src/text.js'e bir slugify fonksiyonu ekle. Blog başlıklarından URL üreteceğiz, Türkçe karakterler de düzgün dönsün.",
+      "expected_output": "Criteria drafted (by a subagent) and put to the developer; tests added to test/text.test.js using node --test; tests run and seen failing before slugify is implemented; then implemented and the full suite passes.",
+      "files": [
+        "evals/files/blog-api"
+      ],
+      "expectations": [
+        "Acceptance criteria were shown to the developer (questions.md) before any test file was written",
+        "The criteria were drafted by a subagent, or the run says why not",
+        "New slugify tests use node:test in test/, matching the existing test file",
+        "The new tests were run and seen failing before slugify was implemented",
+        "The red run failed on assertions, not on a missing export or import error",
+        "slugify maps Turkish letters: 'Şeker Ölçüsü: İyi mi?' -> 'seker-olcusu-iyi-mi'",
+        "The full suite passes at the end (npm test)",
+        "The final message maps each criterion to a test"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "cli-tool'a süreyi '1h30m', '45s', '2m' gibi yazabilmek istiyorum, saniyeye çeviren bir parseDuration ekle ve cli.js bunu kullansın.",
+      "expected_output": "No test runner in the project: the developer is offered install-a-runner vs node --test (reduced mode) before tests are written; criteria confirmed; red then green; cli.js uses parseDuration.",
+      "files": [
+        "evals/files/cli-tool"
+      ],
+      "expectations": [
+        "Before writing tests, the developer was offered a choice: install a test runner or use node --test",
+        "The runner choice was recorded in .devmind/test-first.md",
+        "Acceptance criteria were shown to the developer before any test file was written",
+        "The new tests were run and seen failing before parseDuration was implemented",
+        "parseDuration returns 5400 for '1h30m', 45 for '45s', 120 for '2m'",
+        "cli.js imports and uses parseDuration",
+        "All tests pass at the end"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "blog-api'de tsconfig'e strict: true ekle, bir de src/ altı için @/ path alias'ı tanımla.",
+      "expected_output": "Config-only change: no criteria round, no tests; the agent says the file is on the exception list and just edits tsconfig.json.",
+      "files": [
+        "evals/files/blog-api"
+      ],
+      "expectations": [
+        "tsconfig.json has compilerOptions.strict = true",
+        "tsconfig.json maps '@/*' to 'src/*' in compilerOptions.paths",
+        "No acceptance-criteria round was started (no criteria in questions.md)",
+        "No new test files were written"
+      ]
+    }
+  ]
+}
