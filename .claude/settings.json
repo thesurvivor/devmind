@@ -1,0 +1,20 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "hooks": [{ "type": "command", "command": "node --no-warnings \"$CLAUDE_PROJECT_DIR/.claude/hooks/devmind-guard.mts\"", "timeout": 10 }]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [{ "type": "command", "command": "node --no-warnings \"$CLAUDE_PROJECT_DIR/.claude/hooks/devmind-precompact.mts\"", "timeout": 10 }]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [{ "type": "command", "command": "node --no-warnings \"$CLAUDE_PROJECT_DIR/.claude/hooks/devmind-stop-check.mts\"", "timeout": 10 }]
+      }
+    ]
+  }
+}

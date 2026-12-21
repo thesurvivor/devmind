@@ -1,11 +1,11 @@
 // devmind PreToolUse guard for Claude Code. Stops hard-to-undo actions before they happen and tells
 // the agent which decisions a file change touches. Gates only what is costly to get wrong:
 // every extra prompt teaches you to click "yes" without reading.
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, relative, resolve } from "node:path";
 import { governing, load } from "../../.devmind/tools/graph.mts";
 
-type Input = { tool_name: string; tool_input: Record<string, unknown>; cwd?: string };
+type Input = { tool_name: string; tool_input: Record<string, unknown>; cwd?: string; transcript_path?: string; prompt_id?: string; agent_id?: string };
 // "inform" reaches the agent only (additionalContext); you get no prompt.
 type Decision = { decision: "deny" | "ask" | "inform"; reason: string } | null;
 
@@ -29,10 +29,34 @@ function forFile(path: string, tool: string, root: string): Decision {
   return covered ? { decision: "inform", reason: covered } : null;
 }
 
-function forCommand(cmd: string): Decision {
+// A line that is only "commit et ve pushla" / "commit and push" (optionally numbered, optionally "pr aç")
+// in the message being answered is the approval itself. Quoted or descriptive mentions sit inside a
+// longer line, and code blocks and > quotes are dropped first, so examples don't count; negations,
+// questions and anything unreadable fall back to asking.
+const EXAMPLES = /^ {0,3}(`{3,}|~{3,})[\s\S]*?(^ {0,3}\1[`~]*[ \t]*$|(?![\s\S]))|^ {0,3}>.*$/gm;
+const APPROVES = /^ {0,3}(?:\d+[.)]|[-*])?\s*(?:commit(?:le|\s+(?:et|at|le))\s*(?:ve|,)?\s*push(?:la|le|\s+et)(?:\s+ve)?(?:\s+pr\s+aç)?|commit\s+and\s+push(?:\s+and\s+open\s+a\s+pr)?)\s*[.!]?\s*$/im;
+const REFUSES = /\b(don'?t|do\s+not|never|without|sakın)\b|\?/i;
+
+function approved(input: Input): boolean {
+  // The transcript can lag, so only the entry of the prompt being answered counts; subagents never.
+  if (!input.transcript_path || !input.prompt_id || input.agent_id || !existsSync(input.transcript_path)) return false;
+  for (const line of readFileSync(input.transcript_path, "utf8").split("\n")) {
+    if (!line.includes(input.prompt_id)) continue;
+    const e = JSON.parse(line);
+    const text = e.message?.content;
+    if (e.type === "user" && e.promptId === input.prompt_id && e.origin?.kind === "human" && typeof text === "string")
+      return APPROVES.test(text.replace(EXAMPLES, "")) && !REFUSES.test(text);
+  }
+  return false;
+}
+
+function forCommand(cmd: string, input: Input): Decision {
   const parts = cmd.split(/&&|\|\||;|\|/).map((s) => s.trim());
   for (const p of parts) {
-    if (/^git\s+(commit|push)\b/.test(p)) return { decision: "ask", reason: "Commits and pushes are yours to approve." };
+    if (/^git\s+(commit|push)\b/.test(p)) {
+      if (approved(input)) continue;
+      return { decision: "ask", reason: "Commits and pushes are yours to approve." };
+    }
     if (/^git\s+(reset\s+--hard|clean\b|checkout\s+--\s)|^git\s+restore\b/.test(p)) return { decision: "ask", reason: "This git command can discard uncommitted work." };
     const install = adding(p);
     if (install) return { decision: "ask", reason: install };
@@ -58,7 +82,7 @@ function adding(p: string): string | null {
 
 export function decide(input: Input, root: string): Decision {
   const t = input.tool_input ?? {};
-  if (input.tool_name === "Bash") return forCommand(String(t.command ?? ""));
+  if (input.tool_name === "Bash") return forCommand(String(t.command ?? ""), input);
   const path = t.file_path ?? t.notebook_path;
   return typeof path === "string" ? forFile(path, input.tool_name, root) : null;
 }

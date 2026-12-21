@@ -10,6 +10,9 @@ const HEAD = /^- \*\*(C-\d+)\*\* \((\d{4}-\d{2}-\d{2})\) (.+)$/;
 const META = /^\s+seen: /;
 const TAGS = /\[pattern([^\]]*)\]/g;
 const PROJECT = /^- `([^`]+)`/;
+// Session files must be named YYYY-MM-DD-<topic> (the scan skips and reports others), so a key of that
+// shape is rebuilt from the files and anything else, like `conversation <date> (note)`, was logged by hand.
+const SESSION_KEY = /^\d{4}-\d{2}-\d{2}-[^\s()/]+$/;
 
 type Candidate = { id: string; text: string; line: number; hasMeta: boolean; evidence: Map<string, string> };
 export type Result = { candidates: Candidate[]; written: string[]; updated: string[]; problems: string[] };
@@ -44,8 +47,12 @@ export function scan(home: string, today: string): Result {
     if (!h) return;
     const hasMeta = META.test(lines[i + 1] ?? "");
     // Evidence from scanned projects is rebuilt from their session files, so a corrected tag drops out;
-    // evidence the agent logged by hand for a project without session files is kept.
-    const logged = (hasMeta ? list(/evidence: (.*)$/.exec(lines[i + 1])?.[1] ?? "") : []).filter((e) => !projects.has(e.split("/")[0]));
+    // evidence the agent logged by hand (`<project>/conversation <date> (note)`) is kept, so a renamed
+    // or deleted session file drops out instead of counting twice.
+    const logged = (hasMeta ? list(/evidence: (.*)$/.exec(lines[i + 1])?.[1] ?? "") : []).filter((e) => {
+      const [project, ...session] = e.split("/");
+      return !projects.has(project) || !SESSION_KEY.test(session.join("/"));
+    });
     candidates.push({ id: h[1], text: h[3], line: i, hasMeta, evidence: new Map(logged.map((e) => [e, ""])) });
   });
   const byId = new Map(candidates.map((c) => [c.id, c]));
@@ -53,6 +60,10 @@ export function scan(home: string, today: string): Result {
   for (const [name, dir] of projects) {
     for (const f of readdirSync(dir).filter((f) => f.endsWith(".md")).sort()) {
       const source = `${name}/${f.slice(0, -3)}`;
+      if (!SESSION_KEY.test(f.slice(0, -3))) {
+        problems.push(`session file not named YYYY-MM-DD-<topic>, so not counted: ${source}`);
+        continue;
+      }
       for (const s of readFileSync(join(dir, f), "utf8").split("\n")) {
         const text = s.replace(TAGS, "").replace(/^\s*-\s*/, "").trim();
         // A tag inside inline code is a mention (e.g. a summary of the routine), not a sighting.

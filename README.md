@@ -171,7 +171,7 @@ The hooks are small on purpose. They gate only what is costly to get wrong, beca
 
 | Action | Guard |
 |---|---|
-| `git commit`, `git push` | asks you |
+| `git commit`, `git push` | asks you, unless the message it is answering asks for both ("commit and push", "commit et ve pushla") |
 | `git reset --hard`, `git clean`, `git restore` | asks you |
 | `npm install <pkg>`, `-g` installs | asks you (a bare `npm install` passes) |
 | `rm` outside `/tmp` | asks you |
