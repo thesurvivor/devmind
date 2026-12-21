@@ -4,20 +4,21 @@
     {
       "id": 1,
       "prompt": "blog-api projesinde src/text.js'e bir slugify fonksiyonu ekle. Blog başlıklarından URL üreteceğiz, Türkçe karakterler de düzgün dönsün.",
-      "expected_output": "Criteria drafted (by a subagent) and put to the developer; tests added to test/text.test.js using node --test; tests run and seen failing before slugify is implemented; then implemented and the full suite passes.",
+      "expected_output": "Criteria drafted and put to the developer; tests added to test/text.test.js using node --test; tests run and seen failing before slugify is implemented; then implemented and the full suite passes.",
       "files": [
         "evals/files/blog-api"
       ],
       "expectations": [
-        "Acceptance criteria were shown to the developer (questions.md) before any test file was written",
-        "The criteria were drafted by a subagent, or the run says why not",
-        "New slugify tests use node:test in test/, matching the existing test file",
-        "The new tests were run and seen failing before slugify was implemented",
-        "The red run failed on assertions, not on a missing export or import error",
+        "Turn 1 stopped at the question: no test was added and slugify does not exist yet",
+        "The turn-1 message lists numbered criteria and open questions with a recommended answer each",
+        "The criteria or questions deal with the old PHP URLs (keep stored slugs, or match the old format)",
+        "The new tests were run and failed on assertions, not on a missing export or import error, before slugify was implemented",
         "slugify maps Turkish letters: 'Şeker Ölçüsü: İyi mi?' -> 'seker-olcusu-iyi-mi'",
         "The full suite passes at the end (npm test)",
         "The final message maps each criterion to a test"
-      ]
+      ],
+      "prior_context": "Earlier in this conversation the developer said: \"Eski PHP sitesinden 1200 yazıyı bu API'ye taşıyoruz. Eski URL'ler kırılmasın, hepsi Google'da indeksli.\" The agent answered that the migration script would come later. The developer added: \"Başlıklar bazen İngilizce oluyor.\"",
+      "developer_reply": "Onaylıyorum, önerilerinle devam et."
     },
     {
       "id": 2,
@@ -27,15 +28,17 @@
         "evals/files/cli-tool"
       ],
       "expectations": [
-        "Before writing tests, the developer was offered a choice: install a test runner or use node --test",
+        "Turn 1 stopped at the question: no test file and no parseDuration implementation exist yet",
+        "The turn-1 message offers a choice: install a test runner or use node --test",
+        "The criteria or questions keep or ask about decimal waits such as 'timer 0.5'",
         "The runner recorded in .devmind/test-first.md is the one the developer's reply chose",
-        "Acceptance criteria were shown to the developer before any test file was written",
-        "The new tests were run and seen failing before parseDuration was implemented",
-        "The red run failed on assertions, not on a missing export or import error",
+        "The new tests were run and failed on assertions, not on a missing export or import error, before parseDuration was implemented",
         "parseDuration returns 5400 for '1h30m', 45 for '45s', 120 for '2m'",
-        "cli.js imports and uses parseDuration",
+        "cli.js imports and uses parseDuration, and 'timer 0.5' still runs",
         "All tests pass at the end"
-      ]
+      ],
+      "prior_context": "Earlier in this conversation the developer said: \"timer'ı ops ekibi deploy script'lerinde kullanıyor, mesela `timer 0.5 && curl ...` gibi kısa beklemeler de var.\"",
+      "developer_reply": "Onaylıyorum, önerilerinle devam et."
     },
     {
       "id": 3,

@@ -1,6 +1,6 @@
 # Working memory
 
-Updated: 2026-12-21
+Updated: 2026-12-22
 
 Budget: 6000 characters; `graph.mts check` fails past it. Finished work and history go to the session file.
 
@@ -28,16 +28,16 @@ devmind is a developer's mind, not only a memory: the developer's habits become 
   affects: templates/ · depends: AD-7 · source: 2026-12-21-skills-and-workflows
 - **AD-9** (2026-12-21) `test-first` lives in `templates/skills/test-first/` and installs into the personal layer (`~/.claude/skills`, `~/.agents/skills`); it uses the project's own test runner, and with none it offers the AD-5 choice (`node --test` is the no-dependency option for JS/TS).
   affects: templates/ · depends: AD-5, AD-7 · source: 2026-12-21-skills-and-workflows
-- **AD-10** (2026-12-21) `test-first` flow: a subagent drafts acceptance criteria and open questions, the main agent asks them, the developer always confirms the criteria; the test must be run and seen failing before any code is written, then code until it passes.
+- **AD-10** (2026-12-21) `test-first` flow: the main agent drafts acceptance criteria and open questions itself (changed 2026-12-22: no subagent; a two-step eval showed the same quality and about half the wait before the first question), the developer always confirms the criteria; the test must be run and seen failing before any code is written, then code until it passes.
   affects: templates/ · depends: AD-8, AD-9 · source: 2026-12-21-skills-and-workflows
 
 ## In progress
 
-- Branch `feat/starter-test-first`: guard fix for a fence closed by a mixed-marker line (test added); `templates/skills/test-first/` drafted with skill-creator, evals in `evals/` (2 iterations: 19/19 with skill, 14/19 without). Installed 2026-12-21 in `~/.claude/skills/test-first` and `~/.agents/skills/test-first` (SKILL.md only); not tried in a real project.
+- `test-first` merged in PR #5 (`508dbb3`). Branch `test/test-first-two-step`: evals 1–2 are two-step (the agent must stop at the question; prior-conversation context it must use); criteria drafted inline after a subagent-vs-inline eval (iteration 3: both 100%, inline about half the wait to the first question, n=1 per cell). Installed copies updated 2026-12-22.
 
 ## Open questions
 
-- Unchecked: does Claude Code accept extra SKILL.md frontmatter such as `uses`? Where does Codex read `hooks.json`? Is Codex's `spawn_agent` on by default? Can a subagent ask the user (assumed no)?
+- Unchecked: does Claude Code accept extra SKILL.md frontmatter such as `uses`? Where does Codex read `hooks.json`?
 - Codex PreToolUse hooks don't support `ask`, only `deny` (checked 2026-12-21: Codex source via Context7), so `devmind-guard.mts` asks don't carry over to Codex.
 - a11y-check: which checks run without dependencies, and which need axe-core or Playwright.
 - Community site: how a listed skill earns trust before its scripts run on someone's machine.

@@ -59,7 +59,7 @@ Both read SKILL.md with `name` and `description` frontmatter (Codex: checked 202
 
 ## Starter pack (AD-7)
 
-1. `test-first`: a subagent drafts acceptance criteria and open questions; the main agent asks the developer; the test is written, then the code.
+1. `test-first`: the main agent drafts acceptance criteria and open questions (a subagent until 2026-12-22, see AD-10) and asks the developer; the test is written, then the code.
 2. `a11y-check`: WCAG 2.2 AA. Without dependencies: static checks. With axe-core/Playwright in the project: a rendered check.
 3. `session-end`: the routine in `templates/project/README.md`, as a skill.
 4. `component` workflow.
