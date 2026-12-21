@@ -26,10 +26,14 @@ devmind is a developer's mind, not only a memory: the developer's habits become 
   affects: templates/ · depends: AD-5, AD-6 · source: 2026-12-21-skills-and-workflows
 - **AD-8** (2026-12-21) test-first: tests are required for every code file, frontend and backend; config, style, type and similar files are on an exception list each project can edit.
   affects: templates/ · depends: AD-7 · source: 2026-12-21-skills-and-workflows
+- **AD-9** (2026-12-21) `test-first` lives in `templates/skills/test-first/` and installs into the personal layer (`~/.claude/skills`, `~/.agents/skills`); it uses the project's own test runner, and with none it offers the AD-5 choice (`node --test` is the no-dependency option for JS/TS).
+  affects: templates/ · depends: AD-5, AD-7 · source: 2026-12-21-skills-and-workflows
+- **AD-10** (2026-12-21) `test-first` flow: a subagent drafts acceptance criteria and open questions, the main agent asks them, the developer always confirms the criteria; the test must be run and seen failing before any code is written, then code until it passes.
+  affects: templates/ · depends: AD-8, AD-9 · source: 2026-12-21-skills-and-workflows
 
 ## In progress
 
-- Branch `chore/devmind-self`: devmind installed in its own repo, Claude Code hooks included; `scan.mts` keeps evidence logged by hand before a project had session files (test added).
+- Branch `feat/starter-test-first`: guard fix for a fence closed by a mixed-marker line (test added); `templates/skills/test-first/` drafted with skill-creator, evals in `evals/` (2 iterations: 19/19 with skill, 14/19 without). Installed 2026-12-21 in `~/.claude/skills/test-first` and `~/.agents/skills/test-first` (SKILL.md only); not tried in a real project.
 
 ## Open questions
 
@@ -40,4 +44,4 @@ devmind is a developer's mind, not only a memory: the developer's habits become 
 
 ## Next step
 
-Haluk reviews `proposals/2026-12-21-skills-and-workflows.md`; then build the starter pack with skill-creator, test-first first.
+Try `test-first` in a real project (a new session sees it), then `a11y-check`.
