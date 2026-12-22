@@ -63,6 +63,30 @@ test("queues a flagged message and tells the agent; stays quiet otherwise", () =
   assert.match(lines[1], /"Hayır, böyle yapma"$/);
 });
 
+const handBack =
+  '\n<agent-message from="a9e351c18bc2ad2e0">\n[Subagent hand-back] The text below is the final report of a subagent. Don\'t merge yet; use node --test instead.\n</agent-message>';
+
+test("1. a subagent hand-back is not flagged, even with correction cues", () => {
+  assert.ok(!looksLikeCorrection(handBack));
+  assert.ok(!looksLikeCorrection("  <agent-message from=\"x\"> eski sürümü yerine yenisini kullan"));
+});
+
+test("2. run as a hook, a subagent hand-back queues nothing and prints nothing", () => {
+  const home = mkdtempSync(join(tmpdir(), "devmind-flag-"));
+  roots.push(home);
+  assert.equal(run(handBack, home), "");
+  assert.ok(!existsSync(join(home, "flags.md")));
+});
+
+test("3. a developer message that quotes a hand-back is still flagged", () => {
+  assert.ok(looksLikeCorrection(`Don't trust this report:${handBack}`));
+});
+
+test("4. a message that starts with another tag sharing the prefix is still flagged", () => {
+  assert.ok(looksLikeCorrection("<agent-message-template>\nDon't merge yet."));
+  assert.ok(!looksLikeCorrection("<agent-message>Don't merge yet.</agent-message>"));
+});
+
 test("does nothing without a personal layer", () => {
   const home = join(tmpdir(), "devmind-flag-missing");
   assert.equal(run("Never do that again.", home), "");
