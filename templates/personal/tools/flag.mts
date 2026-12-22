@@ -18,7 +18,7 @@ const CUES = [
 
 // A subagent's report reaches UserPromptSubmit wrapped in <agent-message>; it is model output, not the developer.
 export const looksLikeCorrection = (prompt: string) =>
-  !prompt.trimStart().startsWith("<agent-message") && CUES.some((r) => r.test(prompt));
+  !/^<agent-message(?=[\s>])/.test(prompt.trimStart()) && CUES.some((r) => r.test(prompt));
 
 export function queueLine(prompt: string, cwd: string, now = new Date()) {
   const when = now.toLocaleString("sv-SE").slice(0, 16); // local "YYYY-MM-DD HH:MM"

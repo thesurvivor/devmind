@@ -82,6 +82,11 @@ test("3. a developer message that quotes a hand-back is still flagged", () => {
   assert.ok(looksLikeCorrection(`Don't trust this report:${handBack}`));
 });
 
+test("4. a message that starts with another tag sharing the prefix is still flagged", () => {
+  assert.ok(looksLikeCorrection("<agent-message-template>\nDon't merge yet."));
+  assert.ok(!looksLikeCorrection("<agent-message>Don't merge yet.</agent-message>"));
+});
+
 test("does nothing without a personal layer", () => {
   const home = join(tmpdir(), "devmind-flag-missing");
   assert.equal(run("Never do that again.", home), "");
