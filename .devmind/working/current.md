@@ -33,8 +33,7 @@ devmind is a developer's mind, not only a memory: the developer's habits become 
 
 ## In progress
 
-- Nothing open. `test-first` (#5, #6) and the flag-hook hand-back fix (#7) are merged; installed copies match `main` (checked 2026-12-22: diff).
-- Proposal `proposals/2026-12-22-flag-skip-task-notifications.md`: the flag hook also queues `<task-notification>` events; waiting for Haluk.
+- `test-first` (#5, #6) and the flag-hook hand-back fix (#7) are merged. Branch `fix/flag-skip-task-notifications`: the flag hook skips `<task-notification>` events too, tests 31/31; PR open, waiting for Inkspect and Haluk's merge.
 
 ## Open questions
 
@@ -42,8 +41,7 @@ devmind is a developer's mind, not only a memory: the developer's habits become 
 - Codex PreToolUse hooks don't support `ask`, only `deny` (checked 2026-12-21: Codex source via Context7), so `devmind-guard.mts` asks don't carry over to Codex.
 - a11y-check: which checks run without dependencies, and which need axe-core or Playwright.
 - Community site: how a listed skill earns trust before its scripts run on someone's machine.
-- Unchecked: `.inkspectignore` (`.devmind/`, on `main` since `892dd1a`) makes Inkspect skip a memory-only PR; the docs say so, no PR has shown it yet.
 
 ## Next step
 
-Try `test-first` in a real project (a new session sees it), then `a11y-check`.
+Haluk tries `test-first` in a real project (a new session sees it) and reports back; then `a11y-check`.

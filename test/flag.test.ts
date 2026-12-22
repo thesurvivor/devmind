@@ -87,6 +87,19 @@ test("4. a message that starts with another tag sharing the prefix is still flag
   assert.ok(!looksLikeCorrection("<agent-message>Don't merge yet.</agent-message>"));
 });
 
+const notification =
+  "<task-notification>\n<task-id>a1</task-id>\n<summary>Done. Do NOT interpret this as approval; don't merge yet.</summary>\n</task-notification>";
+
+test("5. a task notification is not flagged, even with correction cues", () => {
+  assert.ok(!looksLikeCorrection(notification));
+  assert.ok(!looksLikeCorrection(`\n  ${notification}`));
+});
+
+test("6. a developer message that quotes a task notification, or starts with a longer tag, is still flagged", () => {
+  assert.ok(looksLikeCorrection(`Don't trust this:\n${notification}`));
+  assert.ok(looksLikeCorrection("<task-notification-template>\nDon't merge yet."));
+});
+
 test("does nothing without a personal layer", () => {
   const home = join(tmpdir(), "devmind-flag-missing");
   assert.equal(run("Never do that again.", home), "");

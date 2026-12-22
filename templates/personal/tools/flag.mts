@@ -16,9 +16,9 @@ const CUES = [
   /\p{L}m[ae](m[ae])?l[ıi](s[ıi]n|yd[ıi]n?)?(?!\p{L})/iu, // -malı/-meli: "silmelisin", "olmalı", "yapmamalıydın"
 ];
 
-// A subagent's report reaches UserPromptSubmit wrapped in <agent-message>; it is model output, not the developer.
+// Subagent reports (<agent-message>) and background task events (<task-notification>) also reach UserPromptSubmit; neither is the developer.
 export const looksLikeCorrection = (prompt: string) =>
-  !/^<agent-message(?=[\s>])/.test(prompt.trimStart()) && CUES.some((r) => r.test(prompt));
+  !/^<(agent-message|task-notification)(?=[\s>])/.test(prompt.trimStart()) && CUES.some((r) => r.test(prompt));
 
 export function queueLine(prompt: string, cwd: string, now = new Date()) {
   const when = now.toLocaleString("sv-SE").slice(0, 16); // local "YYYY-MM-DD HH:MM"

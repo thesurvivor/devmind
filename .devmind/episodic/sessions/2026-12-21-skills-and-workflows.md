@@ -60,3 +60,5 @@ Sessions 2026-12-18 to 2026-12-21 in one conversation.
 - Held back the PR for the memory-only branch so Inkspect would not spend credits; merged it into `main` locally after Haluk said yes. [P-14] [P-11]
 - Added AV-3 (search other projects' memory before saying a preference is unrecorded). [own]
 - Flag lines 12:30 (`<task-notification>`) and 12:42 ("yanlışlıkla decline ettim") were false alarms; deleted, the first one became a proposal. [rule]
+- Merged devmind#8 (memory only, squash `024becd`) at Haluk's request; Inkspect skipped it (4/4 files excluded by `.inkspectignore`), so the ignore file works. [P-14] [P-12]
+- Applied the task-notification proposal on `fix/flag-skip-task-notifications`: same tag-boundary check as `<agent-message>`; test 5 seen failing first, 31/31. [skill test-first, criteria from the approved proposal]
