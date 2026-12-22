@@ -9,6 +9,8 @@ Sessions 2026-12-18 to 2026-12-21 in one conversation.
 - Broke: installing here would have made `scan.mts` drop C-1's only evidence, logged by hand before this repo had session files. Fixed: hand-logged evidence is rebuilt only when that session file exists (test added, `npm test` 22/22; the new test fails without the fix).
 - Learned: I first said Codex user skills live in `~/.codex/skills`; wrong, only its system skills do.
 - Memory: the personal layer helped (P-3, P-11, P-12 applied); the project layer is new as of this session.
+- 2026-12-22, same conversation: merged `test-first` as devmind#5; compared subagent and inline criteria drafting on two-step evals (both 100%, inline about half the wait, n=1 per cell); Haluk chose inline (AD-10 changed); devmind#6 open with the change and stricter turn-1 checks after three Inkspect rounds.
+- Broke: the flag hook queued six subagent hand-backs as developer messages; proposal `proposals/2026-12-22-flag-skip-agent-messages.md`.
 
 ## Decision trace
 
@@ -38,3 +40,10 @@ Sessions 2026-12-18 to 2026-12-21 in one conversation.
 - test-first location, test runner, clarification and red step decided as recommended. [AD-9] [AD-10]
 - Drafted `test-first` with skill-creator; 3 evals (slugify, no runner, config only), with-skill vs baseline. Iteration 1: subagent returned 16 criteria and 9 questions, too many to confirm; the skill now asks for only what the developer would decide, and to wait for the subagent. Iteration 2: 7+5 and 6+2, still 19/19. Haluk had no change requests, so no iteration 3. [skill skill-creator]
 - Installed `test-first` (SKILL.md only) in `~/.claude/skills` and `~/.agents/skills` at Haluk's request. [AD-9]
+- Merged devmind#5 at Haluk's choice (option A, squash `508dbb3`); the two-step eval goes on a new branch. [P-12] [P-11]
+- Two-step eval: the agent ends turn 1 at its question, the project is diffed, then the reply is sent as a second turn; each eval carries prior-conversation context. [own]
+- Criteria drafting moved from a subagent to the main agent, with a reread-for-unstated-assumptions step; Haluk: "alt ajanı kaldıralım, kriterleri ana ajan yazsın". [AD-10]
+- Copied the new SKILL.md to `~/.claude/skills` and `~/.agents/skills` after Haluk said "evet". [P-4]
+- Inkspect on devmind#6: round 1 four P3 eval gaps (turn-1 diff, CLI criteria confirmation, runner named in reply, 0.5 delay) fixed in `f2ea632`; round 2 one P3 (write undone within turn 1) fixed in `5108fb6` at Haluk's choice of A; round 3 clean. [C-3] [P-7]
+- Flag line "sadece yazdığım yorumlar vardı..." was an answer to my question, not a correction; deleted as a false alarm, as were the six subagent hand-backs. [rule]
+- Added AV-1 (single-turn evals can't show the agent waited) and AV-2 (skill-creator workspace layout). [own]

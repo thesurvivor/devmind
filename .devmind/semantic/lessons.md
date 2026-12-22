@@ -6,3 +6,8 @@ Avoid memory (AV-n): things that went wrong and what to do instead. Keep it unde
 - **AV-1** (YYYY-MM-DD) Avoid: … Instead: … Why: …
   affects: path/ · depends: — · source: YYYY-MM-DD-<session topic>
 -->
+
+- **AV-1** (2026-12-22) Avoid: evals that pre-approve the agent's questions in the task prompt. Instead: end turn 1 at the question, check the project is unchanged and the transcript has no writes, then send the reply as a second turn. Why: a pre-approved run can't show the agent waited; Inkspect flagged it on devmind#5.
+  affects: templates/skills/ · depends: — · source: 2026-12-21-skills-and-workflows
+- **AV-2** (2026-12-22) Avoid: naming skill-creator run folders freely. Instead: `iteration-N/eval-<id>-<name>/<config>/run-1/`. Why: `aggregate_benchmark` finds nothing otherwise and says so only by an empty benchmark.
+  affects: templates/skills/ · depends: — · source: 2026-12-21-skills-and-workflows

@@ -44,4 +44,4 @@ devmind is a developer's mind, not only a memory: the developer's habits become 
 
 ## Next step
 
-Try `test-first` in a real project (a new session sees it), then `a11y-check`.
+Merge devmind#6, then try `test-first` in a real project (a new session sees it), then `a11y-check`. Open proposal: `proposals/2026-12-22-flag-skip-agent-messages.md`.
