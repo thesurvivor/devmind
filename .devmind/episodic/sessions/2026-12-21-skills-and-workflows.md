@@ -52,3 +52,4 @@ Sessions 2026-12-18 to 2026-12-21 in one conversation.
 - Opened devmind#7 on "commit et ve pushla"; Haluk asked that waiting for Inkspect after every PR become a rule. Wrote `~/.devmind/proposals/2026-12-22-C-3.md`. [pattern C-3] [P-13]
 - Haluk approved C-3 as P-14 (wait for Inkspect after every PR or push). Inkspect round 1 on devmind#7: one P3 (prefix also skipped `<agent-message-template>`); fixed with a tag-name boundary, test 4 seen failing first, 29/29. [P-14] [skill test-first]
 - Merged devmind#7 at Haluk's request (squash `98013e3`; Inkspect round 2 clean) and cleaned up its branch. Installed `~/.devmind/tools/flag.mts` matches the merged file. [P-12] [P-14]
+- Haluk: memory-only changes get no Inkspect review (decided 2026-12-09 in respec-app, never carried over). P-14 now says so; added `.inkspectignore` (`.devmind/`, copied from respec-app) and merged this branch into `main` without a PR so the file applies before any review. [P-14]
