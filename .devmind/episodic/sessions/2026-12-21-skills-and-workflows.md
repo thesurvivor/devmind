@@ -11,6 +11,10 @@ Sessions 2026-12-18 to 2026-12-21 in one conversation.
 - Memory: the personal layer helped (P-3, P-11, P-12 applied); the project layer is new as of this session.
 - 2026-12-22, same conversation: merged `test-first` as devmind#5; compared subagent and inline criteria drafting on two-step evals (both 100%, inline about half the wait, n=1 per cell); Haluk chose inline (AD-10 changed); devmind#6 open with the change and stricter turn-1 checks after three Inkspect rounds.
 - Broke: the flag hook queued six subagent hand-backs as developer messages; proposal `proposals/2026-12-22-flag-skip-agent-messages.md`.
+- 2026-12-22, new conversation: shipped the hand-back fix as devmind#7 (Inkspect round 1 one P3, fixed; round 2 clean; merged `98013e3`). C-3 became P-14 (wait for Inkspect); memory-only changes are skipped through `.inkspectignore`, now on `main`.
+- Learned: I said no note on skipping Inkspect for memory existed; respec-app had both the ignore file and an auto-memory note since 2026-12-09. Corrected the same turn Haluk asked; AV-3.
+- Broke: the flag hook also queues `<task-notification>` events; proposal `proposals/2026-12-22-flag-skip-task-notifications.md`.
+- Memory: the persona helped (P-11, P-12, P-13 applied without asking again); a rule kept in one project's auto memory did not reach this one.
 
 ## Decision trace
 
@@ -53,3 +57,6 @@ Sessions 2026-12-18 to 2026-12-21 in one conversation.
 - Haluk approved C-3 as P-14 (wait for Inkspect after every PR or push). Inkspect round 1 on devmind#7: one P3 (prefix also skipped `<agent-message-template>`); fixed with a tag-name boundary, test 4 seen failing first, 29/29. [P-14] [skill test-first]
 - Merged devmind#7 at Haluk's request (squash `98013e3`; Inkspect round 2 clean) and cleaned up its branch. Installed `~/.devmind/tools/flag.mts` matches the merged file. [P-12] [P-14]
 - Haluk: memory-only changes get no Inkspect review (decided 2026-12-09 in respec-app, never carried over). P-14 now says so; added `.inkspectignore` (`.devmind/`, copied from respec-app) and merged this branch into `main` without a PR so the file applies before any review. [P-14]
+- Held back the PR for the memory-only branch so Inkspect would not spend credits; merged it into `main` locally after Haluk said yes. [P-14] [P-11]
+- Added AV-3 (search other projects' memory before saying a preference is unrecorded). [own]
+- Flag lines 12:30 (`<task-notification>`) and 12:42 ("yanlışlıkla decline ettim") were false alarms; deleted, the first one became a proposal. [rule]
