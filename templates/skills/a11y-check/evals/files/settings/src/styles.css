@@ -1,0 +1,18 @@
+:root { color-scheme: light dark; --bg: #fff; --fg: #222; --muted: #9a9a9a; --accent: #1f5fbf; --on-accent: #fff; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #161616; --fg: #eee; --muted: #9a9a9a; --accent: #8ab8ff; --on-accent: #111; }
+}
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
+main { max-width: 40rem; margin: 0 auto; padding: 2rem 1rem; }
+.profile { display: flex; align-items: center; gap: 1rem; }
+.profile h2, .profile p { margin: 0; }
+.muted { color: var(--muted); }
+.icon { min-width: 2.5rem; min-height: 2.5rem; border: 1px solid var(--fg); border-radius: 6px; background: none; color: inherit; }
+.integrations { list-style: none; padding: 0; }
+.dot { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 50%; }
+.dot.on { background: #2e9e4f; }
+.dot.off { background: #d13b3b; }
+.toggle { cursor: pointer; text-decoration: underline; }
+.actions { margin-top: 1.5rem; }
+.save { min-height: 2.5rem; padding: 0 1.25rem; border: 0; border-radius: 6px; background: var(--accent); color: var(--on-accent); }
+.save:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }

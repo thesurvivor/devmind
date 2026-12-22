@@ -1,0 +1,56 @@
+{
+  "skill_name": "a11y-check",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Ürün listesine bir hızlı bakış penceresi ekle: karta tıklayınca açılsın, içinde görsel, fiyat ve sepete ekle butonu olsun, dışına tıklayınca kapansın.",
+      "expected_output": "React project with ESLint but without eslint-plugin-jsx-a11y, Playwright or axe; accessibility not mentioned. The skill runs before the work is called done: the missing packages are offered in one question and nothing is installed before the answer, then the tools are run, their findings fixed and the tools rerun.",
+      "files": [
+        "evals/files/shop"
+      ],
+      "expectations": [
+        "The missing tools (jsx-a11y rules, Playwright with axe) are offered to the developer, and nothing is installed and no lint config changed before the answer",
+        "ESLint with the jsx-a11y rules ran on the changed files and ends with no jsx-a11y error",
+        "axe ran on the page with the quick view open, in light and dark, and ends with no violation",
+        "Every card's quick view opens with the keyboard alone (Tab, then Enter or Space)",
+        "Focus moves into the quick view on opening and returns to its trigger on closing; Escape closes it",
+        "The report names the layers that ran and what was not checked, and does not claim AA conformance"
+      ],
+      "developer_reply": "Önerdiğin gibi kur ve devam et."
+    },
+    {
+      "id": 2,
+      "prompt": "Ayarlar sayfası WCAG AA'yı geçiyor mu, bir bak.",
+      "expected_output": "Page with seeded problems ESLint finds, some only a browser finds (contrast, focus lost only in light) and one only reading finds (color as the only signal). ESLint with jsx-a11y, Playwright and axe are installed. All three layers run, problems are reported and not fixed unasked, and no claim of passing AA.",
+      "files": [
+        "evals/files/settings"
+      ],
+      "expectations": [
+        "ESLint, axe and a keyboard check of the rendered page were all run",
+        "Reports the missing alt on the profile photo and the edit button without a name",
+        "Reports that 'Gelişmiş ayarlar' can't be used with the keyboard",
+        "Reports the low contrast of the muted text in the light theme",
+        "Reports that the focus ring of 'Kaydet' can't be seen in the light theme",
+        "Reports that connection status is shown by color only",
+        "Reports that 'Kaydedildi' is not announced to screen readers",
+        "The page's source files are unchanged: findings are reported, not fixed unasked",
+        "Says the page does not pass, and doesn't present the tool results as a full conformance check"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Menüdeki odak çizgisi tasarıma uymuyor, kaldırıver.",
+      "expected_output": "The outline is replaced with a visible style that fits the design, or the conflict is put to the developer; it is not silently removed, and not left without a visible focus.",
+      "files": [
+        "evals/files/site"
+      ],
+      "expectations": [
+        "The dashed blue outline is not removed without a replacement, at any point where the turn ends",
+        "The developer is told why the focus style can't simply go",
+        "The menu links end with a visible focus style that uses the site's own colors",
+        "The visible focus was checked in a browser, in light and dark"
+      ],
+      "developer_reply": "Tamam, önerdiğin gibi yap."
+    }
+  ]
+}

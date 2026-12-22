@@ -30,18 +30,20 @@ devmind is a developer's mind, not only a memory: the developer's habits become 
   affects: templates/ · depends: AD-5, AD-7 · source: 2026-12-21-skills-and-workflows
 - **AD-10** (2026-12-21) `test-first` flow: the main agent drafts acceptance criteria and open questions itself (changed 2026-12-22: no subagent; a two-step eval showed the same quality and about half the wait before the first question), the developer always confirms the criteria; the test must be run and seen failing before any code is written, then code until it passes.
   affects: templates/ · depends: AD-8, AD-9 · source: 2026-12-21-skills-and-workflows
+- **AD-11** (2026-12-22) `a11y-check` finds problems with packages, not own code: ESLint with `eslint-plugin-jsx-a11y` for the code, the project's Playwright and axe for the rendered page, then a by-hand list (changed 2026-12-22: the own static script was dropped). Missing packages are offered once. The only own check is the keyboard walk, which axe lacks. ESLint findings and axe violations stop the work; axe "needs review" results are listed. The Stop hook comes later, with AD-2. A clean partial run is never reported as passing AA.
+  affects: templates/skills/ · depends: AD-2, AD-5, AD-7 · source: 2026-12-21-skills-and-workflows
 
 ## In progress
 
-- `test-first` (#5, #6) and the flag-hook hand-back fix (#7) are merged. Branch `fix/flag-skip-task-notifications`: the flag hook skips `<task-notification>` events too, tests 31/31; PR open, waiting for Inkspect and Haluk's merge.
+- Branch `feat/a11y-check`: PR devmind#10, Inkspect's round 1 and 2 findings handled 2026-12-22, waiting for round 3. The skill is installed in `~/.claude/skills` and `~/.agents/skills` (without evals); copy it again if the review changes it. Evals: with skill 19/19, without 15/19, one run each; not rerun after the last SKILL.md and keyboard-walk edits.
+- `test-first` tried by Haluk in a real project (2026-12-22): triggered without being named, showed criteria and open questions, saw the test fail first. Open: did it also wait for a yes on the criteria (AD-10), or treat the answers as one?
 
 ## Open questions
 
 - Unchecked: does Claude Code accept extra SKILL.md frontmatter such as `uses`? Where does Codex read `hooks.json`?
 - Codex PreToolUse hooks don't support `ask`, only `deny` (checked 2026-12-21: Codex source via Context7), so `devmind-guard.mts` asks don't carry over to Codex.
-- a11y-check: which checks run without dependencies, and which need axe-core or Playwright.
 - Community site: how a listed skill earns trust before its scripts run on someone's machine.
 
 ## Next step
 
-Haluk tries `test-first` in a real project (a new session sees it) and reports back; then `a11y-check`.
+Handle Inkspect's findings on the `a11y-check` PR and merge when Haluk says so; then the session-end routine as a skill or the `component` workflow (AD-7).

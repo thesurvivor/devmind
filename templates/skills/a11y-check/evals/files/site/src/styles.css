@@ -1,0 +1,7 @@
+:root { --ink: #2b2622; --paper: #faf6f0; --clay: #9c4a2f; }
+body { margin: 0; font: 17px/1.6 Georgia, serif; color: var(--ink); background: var(--paper); }
+main { max-width: 44rem; margin: 0 auto; padding: 2rem 1rem; }
+.menu { display: flex; gap: 0.5rem; padding: 1rem; border-bottom: 1px solid var(--ink); }
+.menu a { padding: 0.5rem 0.75rem; color: var(--ink); text-decoration: none; }
+.menu a:hover { color: var(--clay); }
+.menu a:focus-visible { outline: 4px dashed #00e; outline-offset: 2px; }
