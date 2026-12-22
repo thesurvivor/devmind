@@ -1,6 +1,6 @@
 # Proposal: the flag hook skips subagent hand-backs
 
-Status: open · 2026-12-22 · session 2026-12-21-skills-and-workflows
+Status: applied 2026-12-22 · opened 2026-12-22 · session 2026-12-21-skills-and-workflows
 
 ## Problem
 

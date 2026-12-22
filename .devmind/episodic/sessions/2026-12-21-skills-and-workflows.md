@@ -47,3 +47,5 @@ Sessions 2026-12-18 to 2026-12-21 in one conversation.
 - Inkspect on devmind#6: round 1 four P3 eval gaps (turn-1 diff, CLI criteria confirmation, runner named in reply, 0.5 delay) fixed in `f2ea632`; round 2 one P3 (write undone within turn 1) fixed in `5108fb6` at Haluk's choice of A; round 3 clean. [C-3] [P-7]
 - Flag line "sadece yazdığım yorumlar vardı..." was an answer to my question, not a correction; deleted as a false alarm, as were the six subagent hand-backs. [rule]
 - Added AV-1 (single-turn evals can't show the agent waited) and AV-2 (skill-creator workspace layout). [own]
+- Merged devmind#6 at Haluk's request (squash `5aa038e`) and cleaned up its branch. [P-12]
+- Applied the flag-hook proposal on `fix/flag-skip-agent-messages`: a prompt starting with `<agent-message` is not flagged; a developer message quoting one still is. Criteria confirmed by Haluk, tests seen failing first. [skill test-first]

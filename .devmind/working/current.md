@@ -34,6 +34,7 @@ devmind is a developer's mind, not only a memory: the developer's habits become 
 ## In progress
 
 - `test-first` merged in PR #5 (`508dbb3`). Branch `test/test-first-two-step`: evals 1–2 are two-step (the agent must stop at the question; prior-conversation context it must use); criteria drafted inline after a subagent-vs-inline eval (iteration 3: both 100%, inline about half the wait to the first question, n=1 per cell). Installed copies updated 2026-12-22.
+- Branch `fix/flag-skip-agent-messages`: flag hook skips `<agent-message` hand-backs, tests 28/28; installed in `~/.devmind/tools/flag.mts` 2026-12-22. PR open, waiting for merge.
 
 ## Open questions
 
@@ -44,4 +45,4 @@ devmind is a developer's mind, not only a memory: the developer's habits become 
 
 ## Next step
 
-Merge devmind#6, then try `test-first` in a real project (a new session sees it), then `a11y-check`. Open proposal: `proposals/2026-12-22-flag-skip-agent-messages.md`.
+Try `test-first` in a real project (a new session sees it), then `a11y-check`.
