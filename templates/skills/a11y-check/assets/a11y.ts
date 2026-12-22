@@ -28,23 +28,50 @@ const review = (message: string) => console.log(`needs review, ${message}`);
 /** Presses Tab through the page: every control must be reached, and look different while focused, in light and dark. */
 export async function keyboardProblems(page: Page): Promise<string[]> {
   const problems: string[] = [];
-  const { total, skipped } = await page.evaluate(() => {
+  const skipped = new Set<string>();
+  // Both schemes are marked before any walk: some controls exist in one scheme only, and walking can close a menu.
+  const stops: Stops = { light: [], dark: [] };
+  for (const colorScheme of SCHEMES) {
+    await page.emulateMedia({ colorScheme });
+    const marked = await markStops(page);
+    stops[colorScheme] = marked.stops;
+    marked.skipped.forEach((html) => skipped.add(html));
+  }
+  for (const html of skipped) review(`keyboard: Tab skips this, is there another way to it? ${html}`);
+
+  // The first walk measures both schemes; the second only runs for controls the first scheme doesn't have.
+  const done = new Set<string>();
+  for (const colorScheme of SCHEMES) {
+    if (stops[colorScheme].every((id) => done.has(id))) continue;
+    await page.emulateMedia({ colorScheme });
+    problems.push(...(await walk(page, colorScheme, stops, done)));
+  }
+  await page.evaluate(() => document.querySelectorAll("[data-a11y-stop]").forEach((e) => e.removeAttribute("data-a11y-stop")));
+  return problems;
+}
+
+type Scheme = (typeof SCHEMES)[number];
+type Stops = Record<Scheme, string[]>;
+
+/** Numbers the controls Tab should reach in the current color scheme; a control keeps its number in the other one. */
+const markStops = (page: Page) =>
+  page.evaluate(() => {
     const visible = (e: HTMLElement) => e.checkVisibility({ visibilityProperty: true });
     // An open modal dialog makes the rest of the page unreachable on purpose.
     const modal = [...document.querySelectorAll<HTMLElement>(':modal, [aria-modal="true"]')].filter(visible).at(-1);
     const controls = [
       ...(modal ?? document).querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]:not([contenteditable="false"])'),
     ].filter((e) => !e.matches(":disabled, [type=radio]:not(:checked)") && !e.closest("[inert]") && visible(e));
-    const stops = controls.filter((e) => e.tabIndex >= 0);
-    stops.forEach((e, i) => e.setAttribute("data-a11y-stop", `${i}`));
+    let next = document.querySelectorAll("[data-a11y-stop]").length;
+    const stops = controls.filter((e) => e.tabIndex >= 0).map((e) => (e.dataset.a11yStop ??= `${next++}`));
     // In these widgets the arrow keys move between the items, so tabindex -1 is right there.
     const widget = "[role=tablist], [role=menu], [role=menubar], [role=listbox], [role=radiogroup], [role=toolbar], [role=tree], [role=grid], [role=treegrid]";
     const lost = controls.filter((e) => e.tabIndex < 0 && e.matches("a, button, input, select, textarea, summary") && !e.closest(widget));
-    return { total: stops.length, skipped: lost.map((e) => e.outerHTML.slice(0, 120)) };
+    return { stops, skipped: lost.map((e) => e.outerHTML.slice(0, 120)) };
   });
-  for (const html of skipped) review(`keyboard: Tab skips this, is there another way to it? ${html}`);
-  if (!total) return problems;
 
+async function walk(page: Page, walked: Scheme, stops: Stops, done: Set<string>): Promise<string[]> {
+  const problems: string[] = [];
   const seen = new Set<string>();
   let misses = 0;
   await page.keyboard.press("Shift"); // from here on the browser treats focus as moved by keyboard (:focus-visible)
@@ -56,34 +83,42 @@ export async function keyboardProblems(page: Page): Promise<string[]> {
       if (seen.has(id)) break;
       seen.add(id);
       misses = 0;
-      problems.push(...(await focusProblems(page, page.locator(`[data-a11y-stop="${id}"]`))));
+      if (!done.has(id)) {
+        done.add(id);
+        const schemes = SCHEMES.filter((scheme) => stops[scheme].includes(id));
+        problems.push(...(await focusProblems(page, page.locator(`[data-a11y-stop="${id}"]`), schemes)));
+        await page.emulateMedia({ colorScheme: walked });
+      }
     } else if (++misses > 200) {
       problems.push("keyboard walk incomplete: 200 Tab presses without reaching a new control; something may hold the focus");
       break;
     }
     await page.keyboard.press("Tab");
   }
-  for (let i = 0; i < total; i++) {
-    if (seen.has(`${i}`)) continue;
-    const stop = page.locator(`[data-a11y-stop="${i}"]`);
-    if (!(await stop.isVisible())) review("keyboard: a control disappeared before Tab reached it; check that state by hand");
+  for (const id of stops[walked]) {
+    if (done.has(id)) continue;
+    done.add(id);
+    const stop = page.locator(`[data-a11y-stop="${id}"]`);
+    if (!(await stop.isVisible())) review(`keyboard: ${walked}, a control disappeared before Tab reached it; check that state by hand`);
     else if (misses <= 200) problems.push(`not reached with Tab: ${await describe(stop)}`);
   }
-  await page.evaluate(() => document.querySelectorAll("[data-a11y-stop]").forEach((e) => e.removeAttribute("data-a11y-stop")));
   return problems;
 }
 
-async function focusProblems(page: Page, stop: Locator): Promise<string[]> {
+async function focusProblems(page: Page, stop: Locator, schemes: Scheme[]): Promise<string[]> {
   const html = await describe(stop);
   const invisible: string[] = [];
-  for (const colorScheme of SCHEMES) {
+  for (const [i, colorScheme] of schemes.entries()) {
     await page.emulateMedia({ colorScheme });
-    if ((await focusChange(page, stop, true))!.anywhere >= 10) continue;
+    // shortcut: a far change counts here, for a ring drawn around the card. A page that listens for focus on window
+    // before this runs can fake one; look only near the control and its card if that ever hides a real problem.
+    const quiet = await focusChange(page, stop, true);
+    if (quiet && quiet.anywhere >= 10) continue;
     // CSS alone shows nothing. Some libraries set the style from their focus handlers, so let those run too.
-    const change = await focusChange(page, stop, false);
+    const change = quiet && (await focusChange(page, stop, false));
     if (!change) {
-      review(`keyboard: no focus style found, and it closes when it loses focus, check it by hand: ${html}`);
-      return [];
+      review(`keyboard: ${schemes.slice(i).join(" and ")}, no focus style found, and it closes when it loses focus, check it by hand: ${html}`);
+      break;
     }
     if (change.near >= 10) continue;
     if (change.anywhere >= 10) review(`keyboard: ${colorScheme}, focus changes something only away from the control, does it show where focus is? ${html}`);
@@ -95,7 +130,7 @@ async function focusProblems(page: Page, stop: Locator): Promise<string[]> {
 /**
  * Clearly different pixels between the control without and with focus, near it and anywhere in the viewport.
  * Quiet: the page's own focus handlers don't run, so a menu stays open and no status text changes.
- * Undefined when the control is gone after losing focus.
+ * Undefined when the control is gone, before or after losing focus.
  */
 async function focusChange(page: Page, stop: Locator, quiet: boolean) {
   const setFocus = (on: boolean) =>
@@ -111,6 +146,7 @@ async function focusChange(page: Page, stop: Locator, quiet: boolean) {
       { on, quiet },
     );
   const look = async () => (await page.screenshot({ animations: "disabled", caret: "hide", scale: "css" })).toString("base64");
+  if (!(await stop.isVisible())) return undefined;
   await setFocus(false);
   const without = await look();
   if (!(await stop.isVisible())) return undefined;
