@@ -11,3 +11,5 @@ Avoid memory (AV-n): things that went wrong and what to do instead. Keep it unde
   affects: templates/skills/ · depends: — · source: 2026-12-21-skills-and-workflows
 - **AV-2** (2026-12-22) Avoid: naming skill-creator run folders freely. Instead: `iteration-N/eval-<id>-<name>/<config>/run-1/`. Why: `aggregate_benchmark` finds nothing otherwise and says so only by an empty benchmark.
   affects: templates/skills/ · depends: — · source: 2026-12-21-skills-and-workflows
+- **AV-3** (2026-12-22) Avoid: saying a developer preference is unrecorded after searching only this project and `~/.devmind/`. Instead: also grep other projects' `.devmind/` and `~/.claude/projects/*/memory/`. Why: "no Inkspect for memory-only PRs" (respec-app, 2026-12-09) was missed and nearly decided again.
+  affects: templates/personal/ · depends: — · source: 2026-12-21-skills-and-workflows
