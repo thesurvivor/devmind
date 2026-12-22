@@ -35,16 +35,16 @@ If the project has no runner, don't install one silently. Give the developer the
 
 Store the answer in `.devmind/test-first.md` under `## Runner` so it is asked once per project, not every session.
 
-## 3. Draft the acceptance criteria with a subagent
+## 3. Draft the acceptance criteria
 
-Spawn a subagent (Claude Code: the Agent tool; Codex: `spawn_agent`) with the request and the relevant file paths. Wait for its answer before doing anything else, even if your tool runs it in the background: nothing can happen until the criteria exist. Its job is to read the code around the change and return:
+Read the code around the change and draft:
 
 - **Acceptance criteria:** numbered, each one observable from outside the unit (input → output, or action → visible result), each small enough to become one test.
-- **Open questions:** only the ones where two reasonable readings would produce different tests. Each with the reading the subagent would pick.
+- **Open questions:** only the ones where two reasonable readings would produce different tests. Each with the reading you would pick.
 
-The developer has to read and confirm this list, so it should hold what they would actually decide on: the behavior they asked for and the edge cases where they might disagree. Fold the obvious cases into those criteria or leave them to the tests ("plus the usual empty and invalid input cases"), and drop questions whose answer nobody would argue with; take the obvious reading and mention it in one line. Tell the subagent this, so it doesn't return twenty items to be safe.
+The developer has to read and confirm this list, so it should hold what they would actually decide on: the behavior they asked for and the edge cases where they might disagree. Fold the obvious cases into those criteria or leave them to the tests ("plus the usual empty and invalid input cases"), and drop questions whose answer nobody would argue with; take the obvious reading and mention it in one line.
 
-A fresh context reads the request without the assumptions you have built up in this conversation, which is the point. If subagents aren't available, draft them yourself and say so.
+Before you write the list, reread the request as if you had not seen the rest of this conversation: which assumptions are you carrying that the developer never stated? Turn each one that would change a test into a criterion or an open question.
 
 ## 4. The developer confirms
 
