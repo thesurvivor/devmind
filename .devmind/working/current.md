@@ -35,7 +35,7 @@ devmind is a developer's mind, not only a memory: the developer's habits become 
 
 ## In progress
 
-- Branch `feat/a11y-check`: PR opened 2026-12-22, waiting for Inkspect. The skill is installed in `~/.claude/skills` and `~/.agents/skills` (without evals); copy it again if the review changes it. Evals: with skill 19/19, without 15/19, one run each; not rerun after the last SKILL.md and keyboard-walk edits.
+- Branch `feat/a11y-check`: PR devmind#10, Inkspect's 4 round 1 findings fixed 2026-12-22, waiting for round 2. The skill is installed in `~/.claude/skills` and `~/.agents/skills` (without evals); copy it again if the review changes it. Evals: with skill 19/19, without 15/19, one run each; not rerun after the last SKILL.md and keyboard-walk edits.
 - `test-first` tried by Haluk in a real project (2026-12-22): triggered without being named, showed criteria and open questions, saw the test fail first. Open: did it also wait for a yes on the criteria (AD-10), or treat the answers as one?
 
 ## Open questions

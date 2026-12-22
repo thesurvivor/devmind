@@ -1,13 +1,14 @@
 // Rendered layer of a11y-check. Copy next to the project's Playwright tests and call it for each page and
 // each state that changes the page (dialog open, form with errors, menu open).
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 const WCAG_22_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+const SCHEMES = ["light", "dark"] as const;
 
 export async function expectAccessible(page: Page) {
   const problems: string[] = [];
-  for (const colorScheme of ["light", "dark"] as const) {
+  for (const colorScheme of SCHEMES) {
     // Reduced motion: otherwise axe measures colors in the middle of a transition.
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
     // Named to turn them on: target-size (WCAG 2.2) is off by default, tabindex is outside the WCAG tags.
@@ -15,66 +16,130 @@ export async function expectAccessible(page: Page) {
       .options({ runOnly: { type: "tag", values: WCAG_22_AA }, rules: { "target-size": { enabled: true }, tabindex: { enabled: true } } })
       .analyze();
     for (const v of violations) for (const n of v.nodes) problems.push(`${colorScheme} ${v.id}: ${n.target.join(" ")}`);
-    for (const v of incomplete) for (const n of v.nodes) console.log(`needs review, ${colorScheme} ${v.id}: ${n.target.join(" ")}`);
-    for (const p of await keyboardProblems(page)) problems.push(`${colorScheme} ${p}`);
+    for (const v of incomplete) for (const n of v.nodes) review(`${colorScheme} ${v.id}: ${n.target.join(" ")}`);
   }
+  // Last, because walking out of an open menu closes it.
+  problems.push(...(await keyboardProblems(page)));
   expect(problems).toEqual([]);
 }
 
-/** Presses Tab through the page: every control must be reached, and look different while focused. */
+const review = (message: string) => console.log(`needs review, ${message}`);
+
+/** Presses Tab through the page: every control must be reached, and look different while focused, in light and dark. */
 export async function keyboardProblems(page: Page): Promise<string[]> {
   const problems: string[] = [];
-  const total = await page.evaluate(() => {
-    (document.activeElement as HTMLElement | null)?.blur();
-    window.getSelection()?.removeAllRanges();
+  const { total, skipped } = await page.evaluate(() => {
+    const visible = (e: HTMLElement) => e.checkVisibility({ visibilityProperty: true });
     // An open modal dialog makes the rest of the page unreachable on purpose.
-    const modal = [...document.querySelectorAll<HTMLElement>(':modal, [aria-modal="true"]')].filter((e) => e.checkVisibility({ visibilityProperty: true })).at(-1);
-    const controls = [...(modal ?? document).querySelectorAll<HTMLElement>("a[href], button, input, select, textarea, summary, [tabindex]")].filter(
-      (e) => e.tabIndex >= 0 && !e.matches(":disabled, [type=radio]:not(:checked)") && !e.closest("[inert]") && e.checkVisibility({ visibilityProperty: true }),
-    );
-    controls.forEach((e, i) => e.setAttribute("data-a11y-stop", `${i}`));
-    return controls.length;
+    const modal = [...document.querySelectorAll<HTMLElement>(':modal, [aria-modal="true"]')].filter(visible).at(-1);
+    const controls = [
+      ...(modal ?? document).querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]:not([contenteditable="false"])'),
+    ].filter((e) => !e.matches(":disabled, [type=radio]:not(:checked)") && !e.closest("[inert]") && visible(e));
+    const stops = controls.filter((e) => e.tabIndex >= 0);
+    stops.forEach((e, i) => e.setAttribute("data-a11y-stop", `${i}`));
+    // In these widgets the arrow keys move between the items, so tabindex -1 is right there.
+    const widget = "[role=tablist], [role=menu], [role=menubar], [role=listbox], [role=radiogroup], [role=toolbar], [role=tree], [role=grid], [role=treegrid]";
+    const lost = controls.filter((e) => e.tabIndex < 0 && e.matches("a, button, input, select, textarea, summary") && !e.closest(widget));
+    return { total: stops.length, skipped: lost.map((e) => e.outerHTML.slice(0, 120)) };
   });
+  for (const html of skipped) review(`keyboard: Tab skips this, is there another way to it? ${html}`);
+  if (!total) return problems;
+
   const seen = new Set<string>();
-  for (let i = 0; i < total + 5; i++) {
+  let misses = 0;
+  await page.keyboard.press("Shift"); // from here on the browser treats focus as moved by keyboard (:focus-visible)
+  // Starts from the control that has focus, if any, and ends when Tab comes back to a control it has been to.
+  for (;;) {
+    const focused = page.locator("[data-a11y-stop]:focus");
+    const id = (await focused.count()) ? await focused.getAttribute("data-a11y-stop") : null;
+    if (id !== null) {
+      if (seen.has(id)) break;
+      seen.add(id);
+      misses = 0;
+      problems.push(...(await focusProblems(page, page.locator(`[data-a11y-stop="${id}"]`))));
+    } else if (++misses > 200) {
+      problems.push("keyboard walk incomplete: 200 Tab presses without reaching a new control; something may hold the focus");
+      break;
+    }
     await page.keyboard.press("Tab");
-    const stop = page.locator("[data-a11y-stop]:focus");
-    if (!(await stop.count())) continue; // the browser's own stops, or the end of the page
-    const id = (await stop.getAttribute("data-a11y-stop"))!;
-    if (seen.has(id)) break;
-    seen.add(id);
-    // The whole viewport: the visible sign may sit on a parent, such as a ring around the card.
-    const look = () => page.screenshot({ animations: "disabled", caret: "hide" });
-    const focused = await look();
-    const el = page.locator(`[data-a11y-stop="${id}"]`);
-    await el.evaluate((e: HTMLElement) => e.blur());
-    const changed = await changedPixels(page, focused, await look());
-    await el.evaluate((e: HTMLElement) => e.focus({ preventScroll: true }));
-    if (changed < 10) problems.push(`focus not visible: ${await describe(page, id)}`);
   }
-  for (let i = 0; i < total; i++) if (!seen.has(`${i}`)) problems.push(`not reached with Tab: ${await describe(page, `${i}`)}`);
+  for (let i = 0; i < total; i++) {
+    if (seen.has(`${i}`)) continue;
+    const stop = page.locator(`[data-a11y-stop="${i}"]`);
+    if (!(await stop.isVisible())) review("keyboard: a control disappeared before Tab reached it; check that state by hand");
+    else if (misses <= 200) problems.push(`not reached with Tab: ${await describe(stop)}`);
+  }
   await page.evaluate(() => document.querySelectorAll("[data-a11y-stop]").forEach((e) => e.removeAttribute("data-a11y-stop")));
   return problems;
 }
 
-/** Counts clearly different pixels: text edges can shift by a shade between two screenshots of the same thing. */
-const changedPixels = (page: Page, a: Buffer, b: Buffer) =>
-  page.evaluate(
-    async (images) => {
-      const [x, y] = await Promise.all(
+async function focusProblems(page: Page, stop: Locator): Promise<string[]> {
+  const html = await describe(stop);
+  const invisible: string[] = [];
+  for (const colorScheme of SCHEMES) {
+    await page.emulateMedia({ colorScheme });
+    if ((await focusChange(page, stop, true))!.anywhere >= 10) continue;
+    // CSS alone shows nothing. Some libraries set the style from their focus handlers, so let those run too.
+    const change = await focusChange(page, stop, false);
+    if (!change) {
+      review(`keyboard: no focus style found, and it closes when it loses focus, check it by hand: ${html}`);
+      return [];
+    }
+    if (change.near >= 10) continue;
+    if (change.anywhere >= 10) review(`keyboard: ${colorScheme}, focus changes something only away from the control, does it show where focus is? ${html}`);
+    else invisible.push(colorScheme);
+  }
+  return invisible.length ? [`focus not visible in ${invisible.join(", ")}: ${html}`] : [];
+}
+
+/**
+ * Clearly different pixels between the control without and with focus, near it and anywhere in the viewport.
+ * Quiet: the page's own focus handlers don't run, so a menu stays open and no status text changes.
+ * Undefined when the control is gone after losing focus.
+ */
+async function focusChange(page: Page, stop: Locator, quiet: boolean) {
+  const setFocus = (on: boolean) =>
+    stop.evaluate(
+      (e: HTMLElement, { on, quiet }) => {
+        const types = quiet ? ["focus", "blur", "focusin", "focusout"] : [];
+        const silence = (event: Event) => event.stopImmediatePropagation();
+        for (const t of types) window.addEventListener(t, silence, true);
+        if (on) e.focus({ preventScroll: true });
+        else e.blur();
+        for (const t of types) window.removeEventListener(t, silence, true);
+      },
+      { on, quiet },
+    );
+  const look = async () => (await page.screenshot({ animations: "disabled", caret: "hide", scale: "css" })).toString("base64");
+  await setFocus(false);
+  const without = await look();
+  if (!(await stop.isVisible())) return undefined;
+  await setFocus(true);
+  const focused = await look();
+  const box = (await stop.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+  return page.evaluate(
+    async ({ images, box }) => {
+      const [a, b] = await Promise.all(
         images.map(async (base64) => {
           const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))]));
           const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d")!;
           context.drawImage(bitmap, 0, 0);
-          return context.getImageData(0, 0, bitmap.width, bitmap.height).data;
+          return context.getImageData(0, 0, bitmap.width, bitmap.height);
         }),
       );
-      let count = 0;
-      for (let i = 0; i < x.length; i += 4) if ([0, 1, 2].some((c) => Math.abs(x[i + c] - y[i + c]) > 24)) count++;
+      const count = { near: 0, anywhere: 0 };
+      for (let i = 0; i < a.data.length; i += 4) {
+        // Text edges can shift by a shade between two screenshots of the same thing.
+        if (![0, 1, 2].some((c) => Math.abs(a.data[i + c] - b.data[i + c]) > 24)) continue;
+        const x = (i / 4) % a.width;
+        const y = Math.floor(i / 4 / a.width);
+        count.anywhere++;
+        if (x >= box.x - 8 && x <= box.x + box.width + 8 && y >= box.y - 8 && y <= box.y + box.height + 8) count.near++;
+      }
       return count;
     },
-    [a.toString("base64"), b.toString("base64")],
+    { images: [without, focused], box },
   );
+}
 
-const describe = (page: Page, id: string) =>
-  page.locator(`[data-a11y-stop="${id}"]`).evaluate((e) => e.outerHTML.replace(/ data-a11y-stop="\d+"/, "").slice(0, 120));
+const describe = (stop: Locator) => stop.evaluate((e) => e.outerHTML.replace(/ data-a11y-stop="\d+"/, "").slice(0, 120));

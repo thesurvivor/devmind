@@ -64,7 +64,7 @@ Call it once per state the change adds: dialog open, form with errors, menu open
 - For UI you built or changed, leave the test in the project, so the next change is checked too. For a one-off audit, remove what you added.
 - If the keyboard walk reports something you can see is fine, find out why before changing the design to please it.
 - Violations and keyboard problems stop the work, like ESLint findings.
-- `needs review` lines are cases axe couldn't decide, often text over an image. Look at each one, and list for the developer what you can't settle.
+- `needs review` lines don't fail the test, so read the output even when it passes. They are cases the tools couldn't decide: text over an image, a control Tab skips on purpose or by mistake, focus that changes something only away from the control, a menu that closes when it loses focus. Look at each one, and list for the developer what you can't settle.
 - In a widget with roving focus (tabs, listbox, radio group), only one item is a Tab stop, and the arrow keys move between the rest. Test the arrow keys separately.
 
 ## 4. By hand: what no tool can judge
