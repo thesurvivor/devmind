@@ -51,3 +51,4 @@ Sessions 2026-12-18 to 2026-12-21 in one conversation.
 - Applied the flag-hook proposal on `fix/flag-skip-agent-messages`: a prompt starting with `<agent-message` is not flagged; a developer message quoting one still is. Criteria confirmed by Haluk, tests seen failing first. [skill test-first]
 - Opened devmind#7 on "commit et ve pushla"; Haluk asked that waiting for Inkspect after every PR become a rule. Wrote `~/.devmind/proposals/2026-12-22-C-3.md`. [pattern C-3] [P-13]
 - Haluk approved C-3 as P-14 (wait for Inkspect after every PR or push). Inkspect round 1 on devmind#7: one P3 (prefix also skipped `<agent-message-template>`); fixed with a tag-name boundary, test 4 seen failing first, 29/29. [P-14] [skill test-first]
+- Merged devmind#7 at Haluk's request (squash `98013e3`; Inkspect round 2 clean) and cleaned up its branch. Installed `~/.devmind/tools/flag.mts` matches the merged file. [P-12] [P-14]
