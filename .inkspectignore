@@ -1,2 +1,3 @@
 # Memory-only changes need no Inkspect review (Haluk, 2026-12-09).
-.devmind/
+# Only the root folder: templates/ ships its own .devmind files, and those are reviewed.
+/.devmind/
