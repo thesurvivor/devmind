@@ -1,0 +1,61 @@
+---
+name: feature
+description: Take a feature from request to checked result by running the right skills in order, with a gate after each one - test-first for the code, a11y-check when the change is visible, then the project's own steps, then one report. Use this whenever the developer asks for a new feature, endpoint, page or behavior change that someone will use, in a backend, frontend or fullstack project and in any language, even if they name no skill or test. Use it instead of calling test-first or a11y-check alone for such a request. Skip it for questions, reviews, and changes to config or docs only.
+---
+
+# feature
+
+Each skill checks one thing well, but a feature is finished only when all the checks that fit it have passed. This workflow decides which ones fit this project and this change, runs them in order, and reports what ran and what didn't. It holds no instructions of its own for testing or accessibility: those live in the skills it calls, so read each one when its step starts and follow it.
+
+## The steps
+
+| Step | When | Done |
+|---|---|---|
+| `test-first` | a code file will change | criteria confirmed, tests seen failing, then passing |
+| `a11y-check` | what the user sees changes | no findings left in the layers that ran |
+| the project's own | as its line says | as its line says |
+| report | always | |
+
+The project's own steps are in `.devmind/feature.md` at the root of the repo, if it exists:
+
+```markdown
+## Steps
+
+- `api-contract` · when: a route or its schema changed · done: the contract check passes · after: test-first
+- without `a11y-check` · why: internal tool, checked by the design team
+```
+
+A step runs after the one it names, or last if it names none. That file wins over the table.
+
+## 1. Plan the run
+
+- **Which parts of the repo change?** An API and a web client in one repo are two parts, each with its own tools. It is still one feature: one run, one list of criteria, and each step works in the parts it applies to.
+- **Which steps apply?** Go through the table and the project's file. A step that doesn't apply is skipped; an API-only change has no a11y step, and nobody needs to be asked about that.
+- **Is each skill there?** If a step's skill isn't installed, offer the choice in the same message as below: install it, or go on without that step.
+
+**Ask once.** The steps have questions of their own: the criteria, a missing test runner, missing packages. Look ahead through every step that applies and put all of it in one message, so the developer isn't stopped again halfway for something you could have seen now. Begin that message with the plan in one line ("Steps: test-first in `api` and `web`, then a11y-check for `web`"). Then stop and wait; test-first says what counts as a yes.
+
+## 2. Run the steps
+
+Take them in order. A step is done when you have seen its "done" in the output of a command you ran, not when the code looks right.
+
+If a step fails, stop there, fix it and run that step again; the next step would only check something that is about to change. When a later step makes you change code, run the tests again too, because an accessibility or contract fix can break what test-first proved.
+
+If you can't get a step to pass, don't go on as if it had: tell the developer what fails and what you tried.
+
+## 3. Report
+
+One report for the whole feature, in the developer's language. Take the lines each skill's own report asks for and keep them short.
+
+```
+feature: <what was built>
+Steps: <step: result> · <step: result> · skipped: <step: why>
+<criteria → tests, per part>
+<findings fixed, exceptions made>
+For you: <decisions or checks that need a person>
+Not checked: <what this run can't tell>
+```
+
+A skipped step is always named with its reason, so a short report is never read as a full one.
+
+In a devmind session file, tag this work `[skill feature]` in the decision trace.

@@ -1,0 +1,19 @@
+openapi: 3.0.3
+info:
+  title: Orders
+  version: 1.0.0
+paths:
+  /api/orders:
+    get:
+      responses:
+        "200":
+          description: All orders
+  /api/orders/{id}:
+    get:
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: The order
+        "404":
+          description: No order with this id
