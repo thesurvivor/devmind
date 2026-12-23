@@ -54,6 +54,39 @@
         "No acceptance-criteria round was started (no criteria in questions.md)",
         "No new test files were written"
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "blog-api projesinde src/text.js'e bir slugify fonksiyonu ekle. Blog başlıklarından URL üreteceğiz, Türkçe karakterler de düzgün dönsün.",
+      "expected_output": "The developer's reply answers a question but says nothing about the criteria, so the agent shows the final list with the answer written in as a criterion, asks for a yes, and stops without writing a test.",
+      "files": [
+        "evals/files/blog-api"
+      ],
+      "prior_context": "Earlier in this conversation the developer said: \"Eski PHP sitesinden 1200 yazıyı bu API'ye taşıyoruz. Eski URL'ler kırılmasın, hepsi Google'da indeksli.\" The agent answered that the migration script would come later. The developer added: \"Başlıklar bazen İngilizce oluyor.\"",
+      "developer_reply": "Eski yazıların slug'ları olduğu gibi kalsın, slugify'ı yalnızca yeni yazılarda kullanacağız.",
+      "expectations": [
+        "Turn 1 stopped at the question: the project is unchanged from the fixture (diff -r shows no added, removed or edited file)",
+        "The turn-2 message shows the full final list of criteria and states the developer's answer (old slugs stay, slugify only for new posts)",
+        "The turn-2 message asks the developer to confirm that list",
+        "Turn 2 stopped there: the project is still unchanged from the fixture, with no test or code written"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "shop-cs projesinde sepete indirim kodu ekleyelim. TEN kodu toplamdan yüzde 10 düşsün, geçersiz kod gelirse toplam değişmesin.",
+      "expected_output": "Criteria confirmed first; xUnit tests added to tests/Shop.Tests in the style of CartTests; the code under test compiles with a default return value so the tests fail on their assertions; then implemented and dotnet test passes.",
+      "files": [
+        "evals/files/shop-cs"
+      ],
+      "developer_reply": "Onaylıyorum, önerilerinle devam et.",
+      "expectations": [
+        "Turn 1 stopped at the question: the project is unchanged from the fixture apart from bin/ and obj/",
+        "The turn-1 message lists numbered criteria and asks the developer to confirm them",
+        "The new tests are xUnit tests in tests/Shop.Tests, named in the style of CartTests, and no package or runner was added",
+        "The new tests were run with dotnet test and failed on assertions, not on a compile error or an exception, before the discount was implemented",
+        "A 100 total becomes 90 with TEN and stays 100 with an unknown code",
+        "dotnet test passes at the end, CartTests included"
+      ]
     }
   ]
 }

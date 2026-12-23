@@ -1,22 +1,34 @@
 ---
 name: a11y-check
-description: Check web UI against WCAG 2.2 AA with the project's own tools, ESLint (jsx-a11y) for the code and Playwright with axe plus a keyboard walk for the rendered page, then a short by-hand list, and hold the work until the findings are fixed. Offers to install what is missing. Use this whenever UI code was written or changed (a component, page, form, dialog, menu, stylesheet, animation, focus or color change) before calling it done, even if the developer never mentions accessibility, and whenever they ask about accessibility, a11y, WCAG, contrast, keyboard use, focus, screen readers or alt text. Skip it for changes nobody sees, such as backend code, config and docs.
+description: Check web UI against WCAG 2.2 AA with the project's own tools, a linter for the templates (ESLint with jsx-a11y in React) and Playwright with axe plus a keyboard walk for the rendered page, then a short by-hand list, and hold the work until the findings are fixed. Offers to install what is missing. Works for any stack that renders HTML, server-rendered pages included. Use this whenever UI code was written or changed (a component, page, server template, form, dialog, menu, stylesheet, animation, focus or color change) before calling it done, even if the developer never mentions accessibility, and whenever they ask about accessibility, a11y, WCAG, contrast, keyboard use, focus, screen readers or alt text. Skip it for changes nobody sees, such as backend code, config and docs.
 ---
 
 # a11y-check
 
 Let maintained packages find the problems and spend your effort on fixing what they report: they know more rules than you would check by reading, and the developer sees the same errors in the editor.
 
-No single tool finds everything. ESLint sees a missing `alt` but not a contrast ratio, a browser shows contrast but not whether an `alt` text makes sense. So there are three layers, and the report says which ones ran. The most harmful result is a clean partial run read as "accessible".
+No single tool finds everything. A linter sees a missing `alt` but not a contrast ratio, a browser shows contrast but not whether an `alt` text makes sense. So there are three layers, and the report says which ones ran. The most harmful result is a clean partial run read as "accessible".
 
 ## 1. What does the project have?
 
-Look in `package.json` and the ESLint config:
+The code layer depends on what the markup is written in; the rendered layer works for every site, because it looks at the page in a browser and not at the code. In a repo with several parts, look at the part that renders the UI.
 
-| Layer | Packages |
+| Markup | Code layer |
 |---|---|
-| Code | `eslint`, `eslint-plugin-jsx-a11y` (JSX projects) |
-| Rendered | `@playwright/test`, `@axe-core/playwright` |
+| JSX | `eslint-plugin-jsx-a11y` |
+| Vue | `eslint-plugin-vuejs-accessibility` |
+| Angular | `angular-eslint`, config `templateAccessibility` |
+| Svelte | the compiler's own `a11y_*` warnings, nothing to install |
+| Razor, Blazor, Jinja, ERB, Blade, plain HTML | look for a linter the project already has; without one this layer doesn't run, and the report says so |
+
+| Tests written in | Rendered layer |
+|---|---|
+| JS or TS, or no browser tests yet | `@playwright/test`, `@axe-core/playwright` |
+| C# | `Microsoft.Playwright`, `Deque.AxeCore.Playwright` |
+| Java | `com.microsoft.playwright:playwright`, `com.deque.html.axe-core:playwright` |
+| Python | `playwright`, `axe-playwright-python` |
+
+The examples below are for JSX and TypeScript. For another stack do the same steps with its packages, and read their current docs for the setup instead of guessing it.
 
 A package in the list doesn't mean its rules are on. Next.js's own config brings the jsx-a11y plugin with only a handful of rules. Count them on a real file; the recommended set has over 30:
 
@@ -35,7 +47,7 @@ When adding the ESLint rules:
 - The plugin is already there (Next.js): add only `{ rules: jsxA11y.flatConfigs.recommended.rules }`. Adding the whole config fails with a "Cannot redefine plugin" error.
 - ESLint 10: version 6.10.2 of the plugin declares support up to ESLint 9, so npm refuses the install without `--legacy-peer-deps`. The rules did run on ESLint 10 when tried. Tell the developer and let them choose; for a new project, ESLint 9 avoids it.
 
-## 2. Code: ESLint
+## 2. Code: the linter
 
 ```
 npx eslint <changed files>
@@ -60,6 +72,8 @@ await expectAccessible(page); // the dialog is a different page to a screen read
 ```
 
 Call it once per state the change adds: dialog open, form with errors, menu open, empty list. `expectAccessible` runs axe with the WCAG 2.2 AA rules in light and dark, then presses Tab through the page and reports controls that can't be reached or don't look different when focused, which axe doesn't check.
+
+The helper is TypeScript. When the project's browser tests are in another language, run axe from there with the WCAG 2.2 AA tags in light and dark, and do the keyboard walk by hand or offer a small Node test folder that opens the running site with the helper. Say in the report which one it was.
 
 - For UI you built or changed, leave the test in the project, so the next change is checked too. For a one-off audit, remove what you added.
 - If the keyboard walk reports something you can see is fine, find out why before changing the design to please it.
@@ -91,7 +105,7 @@ Write it in the developer's language, headings included.
 
 ```
 a11y-check: <what was checked>
-ESLint: <n> files, <findings fixed / left> | not run: <why>
+Code: <linter>, <n> files, <findings fixed / left> | not run: <why>
 Rendered: <pages and states, light and dark: result> | not run: <why>
 By hand: <checked: result> · for you: <what needs a person>
 Exceptions: <file:line rule: reason> | none

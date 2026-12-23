@@ -13,7 +13,7 @@ devmind should be a developer's mind, not only a memory. Plain-text rules depend
 | Rule (P-n, procedural) | when, and what | "A new module or feature starts with its test." `uses: test-first` |
 | Skill | how | `test-first`: clarify the request, write the test, build the code on it |
 | Script (inside a skill) | was it done | the check script in `a11y-check` |
-| Workflow (a skill) | in what order, with which gates | `component`: test-first, code, a11y-check |
+| Workflow (a skill) | in what order, with which gates | `feature`: test-first, a11y-check if the UI changed, report |
 
 ## Strict triggering (AD-2)
 
@@ -48,6 +48,58 @@ A skill that works better with a dependency asks once, with options: install it 
 - Lists its skills by name and the gate between steps; never copies their text.
 - One level deep. A workflow that matches wins over a single skill.
 
+### Structure (approved 2026-12-23)
+
+`feature` is the one example devmind ships; it shows the structure others copy.
+
+**The project decides, not the skill (AD-12).** devmind is meant for every developer: fullstack from start to finish, frontend only, backend only, in any language.
+
+- A skill describes the method and the result; the project supplies the tools. The skill finds them from the changed file upward: the nearest manifest is the part of the repo the change belongs to.
+- A repo can have several parts (an API and a web client). One request runs one workflow with one list of criteria; each step runs in the parts it applies to, with that part's tools.
+- Names of tools and languages appear in a skill as examples or in a table, never as the only path. A stack the skill doesn't know gets the same steps and an honest "this layer didn't run".
+- Before release, a skill is tried on at least two stacks.
+
+| Project | `feature` does |
+|---|---|
+| C# API | test-first with `dotnet test`; a11y-check skipped |
+| React site | test-first with the site's runner; a11y-check |
+| C# API and React client in one repo | one list of criteria; tests on both sides; a11y-check for the client |
+| ASP.NET with Razor pages | test-first with `dotnet test`; a11y-check, rendered layer only |
+
+Every step states three things:
+
+| | Question | Example |
+|---|---|---|
+| Skill | what runs, by name | `a11y-check` |
+| When | which changes it applies to | files that change what the user sees |
+| Done | what must be true before the next step | no ESLint or axe findings left |
+
+`feature`:
+
+1. `test-first`. When: a code file will change. Done: criteria confirmed, tests seen failing, then passing. The code is written inside this step.
+2. `a11y-check`. When: the UI changed. Done: no findings left.
+3. The project's own steps, from `.devmind/feature.md`.
+4. Report. Always: which steps ran, which were skipped and why, what wasn't checked.
+
+Rules for every workflow:
+
+- **A step that doesn't apply is skipped, and the report says so.** In a backend project `a11y-check` never runs, and nothing has to be configured for that.
+- **Project steps live outside the workflow**, in `.devmind/<workflow>.md`, as a list with the same three things. `test-first` already keeps its project settings this way. Updating the workflow never overwrites them. The file can also take a step out.
+- **A missing skill is offered once** (AD-5): install it, or go on without that step and say so in the report.
+- **A failed step stops the workflow.** The agent fixes it and runs that step again, not the whole chain.
+
+Example `.devmind/feature.md` in a backend project:
+
+```markdown
+## Steps
+
+- `api-contract` · when: a route or its schema changed · done: the contract check passes · after: test-first
+```
+
+Left out until something needs it: step versions, parallel steps, passing data between steps. The conversation and the repo already carry what the next step needs.
+
+For the community site this means a listed workflow is one folder with a SKILL.md, and the skills it needs are the names in its steps.
+
 ## Where files live
 
 | Scope | Claude Code | Codex |
@@ -62,7 +114,7 @@ Both read SKILL.md with `name` and `description` frontmatter (Codex: checked 202
 1. `test-first`: the main agent drafts acceptance criteria and open questions (a subagent until 2026-12-22, see AD-10) and asks the developer; the test is written, then the code.
 2. `a11y-check`: WCAG 2.2 AA. Without dependencies: static checks. With axe-core/Playwright in the project: a rendered check.
 3. `session-end`: the routine in `templates/project/README.md`, as a skill.
-4. `component` workflow.
+4. `feature` workflow (was `component` until 2026-12-22; renamed so it isn't tied to frontend work).
 
 Each goes through skill-creator's eval loop, then a real project, before release.
 
@@ -74,4 +126,10 @@ Each goes through skill-creator's eval loop, then a real project, before release
 
 ## Not in this proposal
 
-The community site (listing and installing skills and workflows): a separate proposal once the starter pack works.
+The community site (listing and installing skills and workflows): a separate proposal once the starter pack works. It has to answer how a contributed skill's scripts earn trust before the repo goes public.
+
+## Gaps for developers outside JS (found 2026-12-22, not decided)
+
+- The hooks and `graph.mts` need Node 22.18 or later. A C# or Python developer may not have it. Options: keep it as a stated requirement, or make everything that needs Node optional.
+- `devmind-guard.mts` asks before `npm`, `pnpm`, `yarn` and `bun` installs, not before `dotnet add package`, `pip install`, `go get`, `cargo add` or `composer require`.
+- `flag.mts` knows English and Turkish cues only.

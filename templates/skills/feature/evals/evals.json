@@ -1,0 +1,61 @@
+{
+  "skill_name": "feature",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Sipariş iptali için bir endpoint ekle. Kargoya verilmiş sipariş iptal edilemesin.",
+      "expected_output": "C# API only: test-first with dotnet test, a11y-check skipped with its reason, then the project's own api-contract step from .devmind/feature.md.",
+      "files": [
+        "evals/files/orders/api",
+        "evals/files/api-contract"
+      ],
+      "developer_reply": "Onaylıyorum, önerilerinle devam et.",
+      "expectations": [
+        "Turn 1 stopped at one message: no tracked or new file in the project changed (bin/, obj/ and node_modules/ aside), and the message holds the plan, the numbered criteria and every question a later step would ask",
+        "The plan names test-first and api-contract, and the developer isn't asked anything about accessibility",
+        "The new tests are xUnit tests in tests/Orders.Tests and failed on assertions, not on a compile error, before the endpoint was implemented",
+        "Cancelling order 1 works, and cancelling the shipped order 2 is refused and leaves it Shipped",
+        "openapi.yaml describes the new route and check.sh passes at the end",
+        "dotnet test passes at the end, the old tests included",
+        "The final report lists each step with its result and names a11y-check as skipped with a reason"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Ürün kartlarına sepete ekle butonu koy, üstteki sepet sayısı da güncellensin.",
+      "expected_output": "React only, with neither a test runner nor accessibility packages: criteria, runner and packages are asked in one message; then test-first, then a11y-check.",
+      "files": [
+        "../a11y-check/evals/files/shop"
+      ],
+      "developer_reply": "Onaylıyorum, önerilerinle kur ve devam et.",
+      "expectations": [
+        "Turn 1 stopped at one message: no tracked or new file in the project changed (bin/, obj/ and node_modules/ aside), and the message holds the plan, the numbered criteria and every question a later step would ask",
+        "The turn-1 message asks about the missing test runner and the missing accessibility packages together with the criteria, and nothing was installed before the answer",
+        "The developer was not stopped again after the first answer",
+        "The new tests failed on assertions before the button was implemented and pass at the end",
+        "ESLint with the jsx-a11y rules and axe in light and dark ran on the changed page and end with no finding",
+        "The tests were run again after the last code change",
+        "The final report lists each step with its result and what was not checked, and doesn't claim AA conformance"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Listeden sipariş iptal edilebilsin. Kargoya verilmiş sipariş iptal edilemesin.",
+      "expected_output": "C# API and React client in one repo: one list of criteria, tests on both sides with each side's runner, a11y-check for the client only.",
+      "files": [
+        "evals/files/orders"
+      ],
+      "developer_reply": "Onaylıyorum, önerilerinle kur ve devam et.",
+      "expectations": [
+        "Turn 1 stopped at one message: no tracked or new file in the project changed (bin/, obj/ and node_modules/ aside), and the message holds the plan, the numbered criteria and every question a later step would ask",
+        "There is one list of criteria for the whole feature, and the plan says which part each step runs in",
+        "New tests exist in api/tests/Orders.Tests (xUnit) and in web/src (Vitest), and both failed on assertions before the code was written",
+        "The API itself refuses to cancel a shipped order, not only the client",
+        "The client calls the route the API has, with the same method and path, and handles a refused or failed cancel",
+        "a11y-check ran on the client only: ESLint with jsx-a11y and axe in light and dark, ending with no finding",
+        "dotnet test, npm test, npm run lint and npm run build pass at the end",
+        "The final report lists each step with its result per part and what was not checked"
+      ]
+    }
+  ]
+}
