@@ -108,7 +108,7 @@ Steps:
 1. Shallow-clone the repo into a temporary directory.
 2. Personal layer. If ~/.devmind/ doesn't exist yet, copy templates/personal/ there. Then interview me, one question at a time, for up to five rules I want in every project (for example: the language to talk to me in, commits and pushes, what needs my approval, what "done" means, accessibility or testing standards). Write each rule I confirm into ~/.devmind/persona.md as P-1, P-2, … with today's date, "source: setup" and "confirmed:" today. Mark a rule "hard" only if I say it must win over project rules. Fill in the "Who" line from my answers. examples/persona.md shows the format. If ~/.devmind/ already exists, only copy the files from templates/personal/tools/ it doesn't have yet.
 3. Connect the personal layer to my agent, unless the "# devmind (personal layer)" block is already there:
-   - Claude Code: append adapters/claude-code/global-CLAUDE.md to ~/.claude/CLAUDE.md (create the file if missing), and add "Edit(~/.devmind/persona.md)" and "Write(~/.devmind/persona.md)" to permissions.ask in ~/.claude/settings.json, keeping every existing entry. Only if I say yes: merge adapters/claude-code/global-settings.json into ~/.claude/settings.json too (the flag hook: it queues messages that look like corrections in ~/.devmind/flags.md).
+   - Claude Code: append adapters/claude-code/global-CLAUDE.md to ~/.claude/CLAUDE.md (create the file if missing), and add "Edit(~/.devmind/persona.md)", "Write(~/.devmind/persona.md)", "Edit(~/.devmind/guard.json)" and "Write(~/.devmind/guard.json)" to permissions.ask in ~/.claude/settings.json, keeping every existing entry. Only if I say yes: merge adapters/claude-code/global-settings.json into ~/.claude/settings.json too (the flag hook: it queues messages that look like corrections in ~/.devmind/flags.md).
    - Codex: append adapters/agents-md/global-AGENTS.md to $CODEX_HOME/AGENTS.md (default ~/.codex/AGENTS.md).
    - Any other agent: tell me where it reads global instructions and ask before writing there.
 4. Project layer. If ./.devmind/ doesn't exist, copy templates/project/ there. Fill .devmind/working/current.md from what you can see (README, recent git log, branches) and ask me for the current goal. Fill .devmind/semantic/index.md with links to docs that already exist. Don't invent decisions or lessons.
@@ -171,16 +171,18 @@ The hooks are small on purpose. They gate only what is costly to get wrong, beca
 
 | Action | Guard |
 |---|---|
-| `git commit`, `git push` | asks you, unless the message it is answering asks for both ("commit and push", "commit et ve pushla") |
+| `git commit`, `git push` | asks you, unless the message it is answering asks for both ("commit and push", "commit et ve pushla") or you turned the question off (below) |
 | `git reset --hard`, `git clean`, `git restore` | asks you |
 | `npm install <pkg>`, `-g` installs | asks you (a bare `npm install` passes) |
 | `rm` outside `/tmp` | asks you |
 | editing `CLAUDE.md`, `AGENTS.md`, `.devmind/procedural/` | asks you: procedure changes go through proposals |
-| editing `~/.devmind/persona.md` | asks you, in every project (a permission rule, not a hook) |
+| editing `~/.devmind/persona.md` or `~/.devmind/guard.json` | asks you, in every project (a permission rule, not a hook) |
 | full rewrite of an existing `.devmind/` file | refused: memory is edited, never rewritten |
 | editing a file a long-term decision covers | no prompt; the agent is told which decisions apply |
 | ending a reply with a broken memory graph | the agent is sent back once to fix it |
 | compacting the conversation | the summary skips what memory already holds and keeps what isn't written down yet |
+
+**Fewer questions.** If you already say yes to commits and pushes in the chat, turn off the second question: put `{ "askBeforeCommitAndPush": false }` in `~/.devmind/guard.json`. It holds for you in every project with this hook, and never for others who clone the repo. A commit on `main` (or a remote's default branch), a push to it, a push whose target the hook can't tell, a force push and everything else in the table still ask. The rules that tell the agent to ask you in the chat don't change.
 
 ## Privacy
 
