@@ -9,7 +9,7 @@ import { basename, join } from "node:path";
 const HEAD = /^- \*\*(C-\d+)\*\* \((\d{4}-\d{2}-\d{2})\) (.+)$/;
 const META = /^\s+(?:kind|seen): /;
 const KIND = /^\s+kind: (.*?)\s*(?:·|$)/gm;
-const EVIDENCE = /^## Evidence(?: \(\d+ sessions\))?$/gm;
+const EVIDENCE = /^## Evidence(?: \(\d+ sessions\))?[ \t]*$/gm;
 const TAGS = /\[pattern([^\]]*)\]/g;
 const PROJECT = /^- `([^`]+)`/;
 // Session files must be named YYYY-MM-DD-<topic> (the scan skips and reports others), so a key of that
@@ -19,6 +19,8 @@ const SESSION_KEY = /^\d{4}-\d{2}-\d{2}-[^\s()/]+$/;
 type Candidate = { id: string; text: string; kind?: string; line: number; metaLines: number; evidence: Map<string, string> };
 export type Result = { candidates: Candidate[]; written: string[]; updated: string[]; problems: string[] };
 
+// Files saved on Windows keep their line endings.
+const eol = (s: string) => (s.includes("\r\n") ? "\r\n" : "\n");
 // A comma inside parentheses belongs to a note on one source, not to the list.
 const list = (s: string) => s.split(/,(?![^(]*\))/).map((x) => x.trim()).filter((x) => x && x !== "—" && x !== "…");
 const evidenceSection = (c: Candidate) => [
@@ -75,7 +77,8 @@ export function scan(home: string, today: string): Result {
   }
 
   const path = join(home, "candidates.md");
-  const lines = readFileSync(path, "utf8").split("\n");
+  const text = readFileSync(path, "utf8");
+  const lines = text.split(/\r?\n/);
   const candidates: Candidate[] = [];
   lines.forEach((l, i) => {
     const h = HEAD.exec(l);
@@ -126,7 +129,7 @@ export function scan(home: string, today: string): Result {
     const meta = `  ${c.kind === undefined ? "" : `kind: ${c.kind} · `}seen: ${ev.length} · projects: ${names.join(", ") || "—"} · evidence: ${ev.join(", ") || "—"}`;
     lines.splice(c.line + 1, c.metaLines, meta);
   }
-  writeFileSync(path, lines.join("\n"));
+  writeFileSync(path, lines.join(eol(text)));
 
   const dir = join(home, "proposals");
   const existing = existsSync(dir) ? readdirSync(dir) : [];
@@ -143,11 +146,11 @@ export function scan(home: string, today: string): Result {
       const at = [...body.matchAll(EVIDENCE)].at(-1)?.index ?? -1;
       if (at < 0 || !/^Status: open/m.test(body.slice(0, at))) continue;
       const [other, wanted] = c.kind === "skill" ? ["as a persona rule", "as a skill"] : ["as a skill", "as a persona rule"];
-      if (known && body.startsWith(`# Proposal: ${c.id} ${other}\n`)) {
+      if (known && body.split(/\r?\n/, 1)[0].trimEnd() === `# Proposal: ${c.id} ${other}`) {
         problems.push(`${c.id}: proposals/${old} was written ${other}; delete it and scan again to get one ${wanted}`);
         continue;
       }
-      const next = body.slice(0, at) + evidenceSection(c);
+      const next = body.slice(0, at) + evidenceSection(c).replaceAll("\n", eol(body));
       if (next !== body) {
         writeFileSync(join(dir, old), next);
         updated.push(old);

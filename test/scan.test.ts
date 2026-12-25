@@ -323,3 +323,41 @@ test("a mistyped kind never advises deleting the open proposal", () => {
   assert.match(r.stdout + r.stderr, /unknown kind "skil"/);
   assert.doesNotMatch(r.stdout + r.stderr, /delete/);
 });
+
+const crlf = (path: string) => writeFileSync(path, readFileSync(path, "utf8").replace(/\r?\n/g, "\r\n"));
+const allCrlf = (path: string) => !/(?<!\r)\n/.test(readFileSync(path, "utf8"));
+
+test("candidates and proposals saved with Windows line endings are read, and keep them", () => {
+  const home = setup(twoSessions, "- **C-1** (2026-01-10) Release a package.\n");
+  crlf(join(home, "candidates.md"));
+  assert.equal(scan(home).status, 0);
+  assert.match(readFileSync(join(home, "candidates.md"), "utf8"), /C-1.*\r\n  seen: 2 · /);
+  assert.ok(allCrlf(join(home, "candidates.md")));
+
+  const path = join(home, "proposals", proposals(home)[0]);
+  crlf(path);
+  writeFileSync(join(home, "..", "shop/.devmind/episodic/sessions/2026-01-12-ship.md"), "- [own] third release [pattern C-1]\n");
+  assert.equal(scan(home).status, 0);
+  assert.match(readFileSync(path, "utf8"), /## Evidence \(3 sessions\)\r\n/);
+  assert.ok(allCrlf(path));
+
+  const before = readFileSync(path, "utf8");
+  writeFileSync(join(home, "candidates.md"), S1);
+  const r = scan(home);
+  assert.equal(r.status, 1);
+  assert.match(r.stdout + r.stderr, /C-1: .*as a persona rule/);
+  assert.equal(readFileSync(path, "utf8"), before);
+});
+
+test("trailing spaces on a proposal's headings don't stop the scan from seeing them", () => {
+  const home = setup(twoSessions, S1);
+  scan(home);
+  const path = join(home, "proposals", proposals(home)[0]);
+  writeFileSync(path, readFileSync(path, "utf8").replace(/^(#.*)$/gm, "$1  "));
+  writeFileSync(join(home, "..", "shop/.devmind/episodic/sessions/2026-01-12-ship.md"), "- [own] third release [pattern C-1]\n");
+  assert.equal(scan(home).status, 0);
+  assert.match(readFileSync(path, "utf8"), /## Evidence \(3 sessions\)\n/);
+  writeFileSync(join(home, "candidates.md"), S1.replace("  kind: skill\n", ""));
+  const r = scan(home);
+  assert.match(r.stdout + r.stderr, /C-1: .*as a skill; delete/);
+});
