@@ -75,7 +75,7 @@ const git = (dir: string, ...args: string[]) => {
 
 // What the shell runs: continued lines joined, and heredoc bodies (a commit message, a file) left out unless a shell reads them.
 const commandText = (cmd: string) =>
-  cmd.replace(/\\\n/g, " ").replace(/^(.*)(?<!<)<<(?!<)-?\s*(?:(["'])(.+?)\2|\\?([^\s"'\\|&;<>()]+))(.*)\n[\s\S]*?^[ \t]*\3\4[ \t]*$/gm, (all, before, _quote, _quoted, _bare, rest) => (/(^|[;&|\s])(ba|z)?sh(\s|$)/.test(before) ? all : before + rest));
+  cmd.replace(/\\\n/g, " ").replace(/^(.*)(?<!<)<<(?!<)-?\s*(?:(["'])(.+?)\2|\\?([^\s"'\\|&;<>()]+))(.*)\n[\s\S]*?^\t*\3\4$/gm, (all, before, _quote, _quoted, _bare, rest) => (/(^|[;&|\s])(ba|z)?sh(\s|$)/.test(before) ? all : before + rest));
 
 // Where a push that names no branch goes: the remote's own push setting, else push.default. "*" means the guard can't tell.
 function impliedRefs(at: string, branch: string, remote = ""): string[] {
@@ -94,9 +94,11 @@ function forGit(text: string, input: Input): Decision {
   // Per work tree: the branches it can be on, newest first, and the part of the command that switched last.
   const moves = new Map<string, { names: string[]; part: number }>();
   let loose = 0; // the last part that runs whether or not the one before it worked
+  let plain = true; // false once `||`, a group or `!` leaves open which parts ran
   const split = text.split(/(&&\s*|\|\||;|\||\n|(?<!>)&(?!>))/);
   for (let i = 0; i < split.length; i += 2) {
     if (i && !split[i - 1].startsWith("&&")) loose = i;
+    if (split[i - 1] === "||" || /^(?:(?:if|while|until|then|do|else)\s+)*[({!]/.test(split[i].trim())) plain = false;
     const p = split[i].trim().replace(/^(?:[({!]\s*|(?:then|do|else)\s+)+|\)+$/g, "");
     const cd = /^cd\s/.test(p) && words(p)[1];
     if (cd) dir = resolve(dir, cd.replace(/^~(?=\/|$)/, homedir()));
@@ -116,7 +118,7 @@ function forGit(text: string, input: Input): Decision {
       continue;
     }
     if (!quiet) return { decision: "ask", reason: "Commits and pushes are yours to approve." };
-    const branches = move && loose <= move.part ? all.slice(0, 1) : all;
+    const branches = plain && move && loose <= move.part ? all.slice(0, 1) : all;
     if (m[2] === "push" && args.some((a) => /^(--force|--mirror|--all|--branches|-\w*f|\+)/.test(a))) return { decision: "ask", reason: "This push can overwrite or reach more than the work branch." };
     // A setting given in the command itself (`-c push.default=...`) isn't in the config the guard reads.
     const inline = options.some((o) => /^(--config-env=)?(push|remote|branch)\./i.test(o));

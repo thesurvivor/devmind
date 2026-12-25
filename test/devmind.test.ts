@@ -202,7 +202,7 @@ test("the guard sees a commit or push on a later line and behind git's own optio
     assert.equal(ask(c), "ask", c);
   for (const c of ["cat > notes.md <<'END-OF'\ntext\nEND-OF\ngit push", "bash <<'END-OF'\ngit push\nEND-OF"]) assert.equal(ask(c), "ask", c);
   for (const c of ["git log --grep push", "git status\ngit diff", "cat > notes.md <<'E'\ngit push\nE", "git stash push",
-    "cat > notes.md <<'END-OF'\ngit push\nEND-OF", 'cat > notes.md <<"the end"\ngit push\nthe end', "cat > notes.md <<END.1\ngit push\nEND.1", "cat > notes.md <<'END'\nEND of story\ngit push\nEND"]) assert.equal(ask(c), null, c);
+    "cat > notes.md <<'END-OF'\ngit push\nEND-OF", 'cat > notes.md <<"the end"\ngit push\nthe end', "cat > notes.md <<END.1\ngit push\nEND.1", "cat > notes.md <<'END'\nEND of story\ngit push\nEND", "cat > notes.md <<'END'\n  END\ngit push\nEND", "cat > notes.md <<-'END'\n\tgit push\n\tEND"]) assert.equal(ask(c), null, c);
 });
 
 test("the branch is the one of the directory the command runs in", () => {
@@ -221,14 +221,16 @@ test("the branch is the one of the directory the command runs in", () => {
 test("a branch switch counts only when the command can't go on without it", () => {
   const { ask, git } = guarded(OFF);
   const unsure = ["git switch gone; git commit -m x", "git switch gone; cd .devmind; git commit -m x", "git switch gone\ngit commit -m x", "git switch gone || git commit -m x", "git switch gone | tail -1 && git commit -m x",
-    "git switch gone && npm test; git commit -m x", "git switch gone && git switch -c feat/y; git push"];
+    "git switch gone && npm test; git commit -m x", "git switch gone && git switch -c feat/y; git push",
+    "true || git switch -c feat/y && git commit -m x", "true || (cd .devmind && git switch -c feat/y) && git commit -m x", "true || (cd .devmind; git switch -c feat/y) && git commit -m x",
+    "true || { cd .devmind && git switch -c feat/y; } && git commit -m x", "! git switch gone && git commit -m x", "git switch gone || git switch -c feat/y && git commit -m x"];
   for (const c of unsure) assert.equal(ask(c), null, `on a work branch: ${c}`);
   assert.equal(ask("git switch main; git commit -m x"), "ask");
   assert.equal(ask("git switch - && git commit -m x"), "ask", "the branch before this one can be main");
   assert.equal(ask("git checkout - && git commit -m x"), "ask", "the same with checkout");
   git("switch", "-q", "-C", "main");
   for (const c of unsure) assert.equal(ask(c), "ask", `on main: ${c}`);
-  for (const c of ["git switch -c feat/y && git commit -m x", "git switch -c feat/y &&\n  git add . && git commit -m x", "npm test; git switch -c feat/y && git push", "git switch feat/y || git switch -c feat/y && git commit -m x"]) assert.equal(ask(c), null, c);
+  for (const c of ["git switch -c feat/y && git commit -m x", "git switch -c feat/y &&\n  git add . && git commit -m x", "npm test; git switch -c feat/y && git push", "git switch -c feat/y && git commit -m x && git push || (echo failed)"]) assert.equal(ask(c), null, c);
 });
 
 test("a shell command that names the setting's file asks", () => {
