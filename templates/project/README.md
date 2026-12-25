@@ -70,7 +70,7 @@ Entry format, the same in `current.md`, `decisions.md` and `lessons.md`:
 |---|---|---|---|
 | Procedural | `CLAUDE.md` / `AGENTS.md`, `.devmind/procedural/` | yes, every session | **no**, only via `proposals/` |
 | Semantic | `.devmind/semantic/` | yes, when needed | `lessons.md` and `index.md` yes; `decisions.md` only when the developer decides |
-| Episodic | `.devmind/episodic/` | yes | append only: new files, never edit old ones |
+| Episodic | `.devmind/episodic/` | yes | append only: new files, never edit an older session's |
 | Working | `.devmind/working/current.md` | yes, at session start | yes, rewritten at session end |
 
 When a file is added to `procedural/`, add it to the list the agent loads (an `@` import in `CLAUDE.md`; `AGENTS.md` already says "every file").
@@ -78,12 +78,11 @@ When a file is added to `procedural/`, add it to the list the agent loads (an `@
 ## Session routine
 
 - **Start:** `working/current.md` and `procedural/` are loaded. Open `semantic/lessons.md` before touching an area a lesson names.
-- **End:**
-  1. Rewrite `working/current.md` within its budget (6000 characters; `graph.mts check` fails past it): goal, work in progress, open questions, next step. Finished work goes to the session file.
-  2. Write `episodic/sessions/YYYY-MM-DD-<topic>.md`: a 5–15 line summary (what was done, what broke, what was learned, whether this memory helped or got in the way), then a decision trace: one line per decision with its source, `[rule]`, `[AD-n]`, `[AV-n]`, `[P-n]` (a persona rule), `[memory note]` or `[own]`, and `[own, corrected]` when the developer later changed it.
-  3. Patterns about the developer (a correction, a repeated choice), starting with this project's lines in `~/.devmind/flags.md` if the flag hook queued any: link each to a candidate in `~/.devmind/candidates.md` (or add one), tag the line `[pattern C-n]` in the session file, then run `node --no-warnings ~/.devmind/tools/scan.mts`. It writes a proposal once a candidate is seen in two sessions; mention new proposals to the developer. Delete the handled lines from `flags.md`, false alarms too.
-  4. Decide, don't default, whether anything belongs in `lessons.md`.
-  5. Put undecided suggestions in `proposals/`; ask about promoting short-term decisions (Memory flow, rules 1 and 3).
+- **End:** the `session-end` skill holds the steps and reports each one. Without it, at least: bring `working/current.md` up to date, write the session file, run `graph.mts check`, and ask the developer which decisions to promote (Memory flow, rule 3) and whether to commit.
+
+**`working/current.md`** has a budget (6000 characters; `graph.mts check` fails past it): goal, decisions taken, work in progress, open questions, next step. Finished work goes to the session file.
+
+**Session file**, `episodic/sessions/YYYY-MM-DD-<topic>.md`, one per conversation: a 5–15 line summary (what was done, what broke, what was learned, whether this memory helped or got in the way), then a decision trace: one line per decision with its source, `[rule]`, `[AD-n]`, `[AV-n]`, `[P-n]` (a persona rule), `[skill <name>]`, `[memory note]` or `[own]`, and `[own, corrected]` when the developer later changed it. A pattern about the developer is tagged `[pattern C-n]` (`~/.devmind/README.md`).
 
 Skip the session file when nothing was decided, checked or learned.
 

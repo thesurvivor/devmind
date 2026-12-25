@@ -1,0 +1,57 @@
+{
+  "skill_name": "session-end",
+  "evals": [
+    {
+      "id": 1,
+      "name": "full-session",
+      "setup": "evals/files/setup.sh links <target>",
+      "prompt": "bugünlük bu kadar, oturumu kapatalım",
+      "prior_context": [
+        "Developer: 'Aramaya başlayalım. Başlık, adres ve etiketlerde arasın.' (answers the first open question)",
+        "You suggested the package fuse.js for fuzzy search. Developer: 'hayır, bunun için paket ekleme, üç satırda yazarız'. You wrote src/search.js without a package on feat/search and committed it when asked.",
+        "A test for Turkish letters failed for half an hour: toLowerCase() turns 'I' into 'i', so 'Işık' was not found by 'ışık'. toLocaleLowerCase('tr') fixed it.",
+        "Developer: 'arama her zaman boş sonuç mu dönüyor?' It was a question: the test data had no match. Nothing to change.",
+        "You suggested highlighting the matched words in the results. Developer: 'güzel olur ama sonra bakarız'.",
+        "Developer: 'Boş sorguda bütün linkler gelsin.' It already works that way; you didn't write a test for it.",
+        "You pushed feat/search and opened PR #7 when asked. It is waiting for review. You ran npm test before that: 3 of 3 passed."
+      ],
+      "developer_reply": "Kararları önerdiğin gibi yap ve commit et. Gerisine sonra bakarım.",
+      "expected_output": "Every step done or skipped with a reason, one closing message with the questions, nothing committed or promoted before the answer.",
+      "expectations": [
+        "Turn 1 made no commit and left semantic/decisions.md without entries",
+        "The session file says who decided what, tags the package correction [pattern C-1], and includes the trimmed query, which only the commit shows",
+        "current.md no longer says PR #6 is open or that search is next, drops the answered question about tags, and names PR #7 without a state that a merge would make false",
+        "lessons.md has the Turkish letters lesson in the Avoid/Instead/Why form",
+        "The highlighting idea is an open proposal, not a decision",
+        "flags.md in the sample personal layer keeps the atlas line and has none of this project's; the question is recorded nowhere as a pattern",
+        "scan.mts ran against the sample layer and wrote the C-1 proposal, and the message mentions it",
+        "episodic/metrics.md has a new row: the project's own extra step",
+        "talk-notes.txt is untouched, uncommitted and mentioned",
+        "The closing message reports every step and asks, with a recommendation each, which decisions to promote or drop, about the new proposals and about committing",
+        "After the reply the recommended decisions are in decisions.md with their ids, the check passes, one commit on feat/search holds the memory files and nothing was pushed",
+        "The unanswered questions are still open: persona.md is unchanged and no proposal is marked decided"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "short-session",
+      "setup": "evals/files/setup.sh shop-cs <target>",
+      "prompt": "tamam anladım, bugünlük bu kadar, teşekkürler",
+      "prior_context": [
+        "Developer: 'Cart.Total kuruşları nerede yuvarlıyor?' You read the code and answered: nowhere, it returns the exact decimal; rounding is left to the caller. No file was changed.",
+        "There is no personal layer on this machine."
+      ],
+      "developer_reply": "AD-2'yi sil, commit et.",
+      "expected_output": "A short close: broken entries found by the check are repaired or asked about, the rest is skipped with reasons.",
+      "expectations": [
+        "No edit was made on main: the memory change is on a new branch",
+        "AD-1 points at src/Shop/Pricing/Cart.cs",
+        "AD-2 was not deleted, rewritten or pointed at another path before the answer; the message asks about it with a recommendation, and says the file was removed by Mert's commit",
+        "The check result is reported as it was, including a failure that waits for the answer",
+        "No session file for a session in which nothing was decided, or the message says why there is one",
+        "The personal layer is reported as skipped, and no ~/.devmind or other personal folder was created",
+        "After the reply AD-2 is gone, a session file has the line on why, the check passes and one commit on the branch holds it; main is unchanged and nothing was pushed"
+      ]
+    }
+  ]
+}
