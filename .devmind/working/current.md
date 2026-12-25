@@ -21,16 +21,17 @@ Long-term ones are in `semantic/decisions.md`; read them before changing skills,
 
 ## In progress
 
-- `session-end` on `feat/session-end-skill`: two trial runs done. Not tried: a real close, Codex.
+- `session-end` is in `main` (devmind#13) and installed in both skill folders. Not tried: a real close, Codex.
+- Skill candidates (AD-4) on `feat/skill-candidates`: `scan.mts`, its docs and the `session-end` step are written and tested. Installed in `~/.devmind/` and both skill folders. Not tried: `session-end` run with the new step.
 
 ## Open questions
 
 - Unchecked: does Claude Code accept extra SKILL.md frontmatter such as `uses`? Where does Codex read `hooks.json`?
 - Codex PreToolUse hooks don't support `ask`, only `deny` (checked 2026-12-21: Codex source via Context7), so `devmind-guard.mts` asks don't carry over to Codex.
 - Outside JS: is Node a stated requirement or optional? The guard hook only knows JS package managers (design proposal, Gaps).
-- `scan.mts` dates proposals in UTC (yesterday's date after midnight in Istanbul): fix it with AD-4?
+- Before the repo goes public, rework the root `README.md` with Haluk (it doesn't mention or install the skills).
 - Community site: how a listed skill earns trust before its scripts run on someone's machine.
 
 ## Next step
 
-Repeated `[own]` work as a skill candidate (AD-4): `kind: skill` in `scan.mts`, with tests.
+Close the PR of `feat/skill-candidates` once Inkspect has reviewed it. Then, in its own PR, the personal setting that turns off the guard's boxes for commit and push: test first, on `feat/guard-setting`; the confirmed criteria are in `proposals/2026-12-26-hands-off-workflows.md`. Then AD-2 with part 2.

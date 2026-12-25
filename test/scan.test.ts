@@ -190,3 +190,174 @@ test("an open proposal follows its evidence down; quoted status text doesn't reo
   assert.match(readFileSync(join(home, "proposals", p1), "utf8"), /## Evidence \(0 sessions\)\n\n$/);
   assert.equal(proposals(home).length, 2);
 });
+
+const S1 = "- **C-1** (2026-01-10) Release a package.\n  kind: skill\n";
+const twoSessions = { shop: { "2026-01-10-cart.md": "- [own] tagged, built, published [pattern C-1]\n", "2026-01-11-pay.md": "- [own] same release again [pattern C-1]\n" } };
+
+test("a skill candidate seen in two sessions becomes a skill proposal, not a persona rule", () => {
+  const home = setup(twoSessions, S1);
+  const r = scan(home);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const [file] = proposals(home);
+  const body = readFileSync(join(home, "proposals", file), "utf8");
+  assert.match(body, /^# Proposal: C-1 as a skill\n\nStatus: open/);
+  assert.doesNotMatch(body, /P-\?|persona/);
+});
+
+test("a skill proposal holds the purpose, the evidence and headings for the agent to fill in", () => {
+  const home = setup(twoSessions, S1);
+  scan(home);
+  const body = readFileSync(join(home, "proposals", proposals(home)[0]), "utf8");
+  assert.match(body, /## Purpose\n\nRelease a package\.\n\n## Steps\n\n<.+>\n\n## Trigger\n\n<.+>\n\n## Dependencies\n\n<.+>\n\n## Evidence \(2 sessions\)\n/);
+  assert.match(body, /shop\/2026-01-10-cart: \[own\] tagged, built, published\n/);
+});
+
+test("a later scan keeps the kind and the filled-in headings, and adds new evidence", () => {
+  const home = setup(twoSessions, S1);
+  scan(home);
+  const path = join(home, "proposals", proposals(home)[0]);
+  writeFileSync(path, readFileSync(path, "utf8").replace(/(## Steps\n\n)<.+>/, "$11. Tag. 2. Build. 3. Publish."));
+  const third = join(home, "..", "shop/.devmind/episodic/sessions/2026-01-12-ship.md");
+  writeFileSync(third, "- [own] third release [pattern C-1]\n");
+  assert.equal(scan(home).status, 0);
+  assert.match(readFileSync(join(home, "candidates.md"), "utf8"), /C-1.*\n  kind: skill · seen: 3 · projects: shop · evidence: /);
+  const body = readFileSync(path, "utf8");
+  assert.match(body, /## Steps\n\n1\. Tag\. 2\. Build\. 3\. Publish\.\n/);
+  assert.match(body, /shop\/2026-01-12-ship: \[own\] third release/);
+
+  const decided = body.replace("Status: open", "Status: applied");
+  writeFileSync(path, decided);
+  rmSync(third);
+  assert.equal(scan(home).status, 0);
+  assert.equal(readFileSync(path, "utf8"), decided);
+  assert.equal(proposals(home).length, 1);
+});
+
+test("a candidate without a kind stays a rule candidate", () => {
+  const home = setup(twoSessions, C1);
+  assert.equal(scan(home).status, 0);
+  assert.match(readFileSync(join(home, "candidates.md"), "utf8"), /C-1.*\n  seen: 2 /);
+  assert.match(readFileSync(join(home, "proposals", proposals(home)[0]), "utf8"), /as a persona rule\n[\s\S]*- \*\*P-\?\*\*/);
+});
+
+test("an unknown kind fails the scan and gets no proposal", () => {
+  const home = setup(twoSessions, S1.replace("kind: skill", "kind: skil"));
+  const r = scan(home);
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /C-1: unknown kind "skil"/);
+  assert.equal(proposals(home).length, 0);
+  assert.match(readFileSync(join(home, "candidates.md"), "utf8"), /C-1.*\n  kind: skil · seen: 2 /);
+});
+
+test("a proposal is dated in local time", () => {
+  // 26 hours apart, so at any moment at least one of them has another date than UTC.
+  for (const tz of ["Etc/GMT-14", "Etc/GMT+12"]) {
+    const home = setup(twoSessions, C1);
+    const today = new Intl.DateTimeFormat("sv-SE", { timeZone: tz }).format(new Date());
+    spawnSync(process.execPath, ["--no-warnings", join(home, "tools/scan.mts")], { env: { ...process.env, DEVMIND_HOME: home, TZ: tz } });
+    assert.deepEqual(proposals(home), [`${today}-C-1.md`]);
+  }
+});
+
+test("adding a kind to a candidate that already has a seen line keeps its hand-logged evidence", () => {
+  const seen = "  seen: 1 · projects: other · evidence: other/conversation 2026-01-09 (by hand)\n";
+  const head = "- **C-1** (2026-01-10) Release a package.\n";
+  for (const meta of ["  kind: skill\n" + seen, seen + "  kind: skill\n"]) {
+    const home = setup(twoSessions, head + meta);
+    assert.equal(scan(home).status, 0);
+    const text = readFileSync(join(home, "candidates.md"), "utf8");
+    assert.match(text, /\n  kind: skill · seen: 3 · .*other\/conversation 2026-01-09 \(by hand\)/);
+    assert.equal(text.match(/seen: \d/g)?.length, 1);
+  }
+});
+
+test("an open proposal of the other type is reported and left alone, and a new one follows once it is gone", () => {
+  const rule = "- **C-1** (2026-01-10) Release a package.\n";
+  for (const [before, after, title] of [[rule, S1, "as a skill"], [S1, rule, "as a persona rule"]]) {
+    const home = setup(twoSessions, before);
+    scan(home);
+    const path = join(home, "proposals", proposals(home)[0]);
+    const edited = readFileSync(path, "utf8").replace("Release a package.", "Edited by hand.");
+    writeFileSync(path, edited);
+    writeFileSync(join(home, "candidates.md"), after);
+    const r = scan(home);
+    assert.equal(r.status, 1);
+    assert.match(r.stdout + r.stderr, new RegExp(`C-1: .*${proposals(home)[0]}.*${title}`));
+    assert.equal(readFileSync(path, "utf8"), edited);
+
+    rmSync(path);
+    assert.equal(scan(home).status, 0);
+    assert.match(readFileSync(join(home, "proposals", proposals(home)[0]), "utf8"), new RegExp(`^# Proposal: C-1 ${title}\n`));
+  }
+});
+
+test("a mention of the evidence heading in a filled-in section doesn't cut the proposal short", () => {
+  const home = setup(twoSessions, S1);
+  scan(home);
+  const path = join(home, "proposals", proposals(home)[0]);
+  const steps = "1. Add a `## Evidence` heading:\n\n```\n## Evidence\n```\n\n2. Publish.";
+  const filled = readFileSync(path, "utf8").replace(/(## Steps\n\n)<.+>/, (_, h) => h + steps);
+  writeFileSync(path, filled);
+  writeFileSync(join(home, "..", "shop/.devmind/episodic/sessions/2026-01-12-ship.md"), "- [own] third release [pattern C-1]\n");
+  assert.equal(scan(home).status, 0);
+  const body = readFileSync(path, "utf8");
+  const authored = (s: string) => s.slice(0, s.indexOf("## Evidence ("));
+  assert.equal(authored(body), authored(filled));
+  assert.match(body, /## Evidence \(3 sessions\)\n/);
+});
+
+test("two different kinds on one candidate are reported and both kept", () => {
+  const home = setup(twoSessions, S1 + "  kind: rule\n");
+  const r = scan(home);
+  assert.equal(r.status, 1);
+  assert.match(r.stdout + r.stderr, /C-1: unknown kind "skill, rule"/);
+  assert.match(readFileSync(join(home, "candidates.md"), "utf8"), /\n  kind: skill, rule · seen: 2/);
+  assert.deepEqual(proposals(home), []);
+});
+
+test("a mistyped kind never advises deleting the open proposal", () => {
+  const home = setup(twoSessions, S1);
+  scan(home);
+  writeFileSync(join(home, "candidates.md"), S1.replace("kind: skill", "kind: skil"));
+  const r = scan(home);
+  assert.match(r.stdout + r.stderr, /unknown kind "skil"/);
+  assert.doesNotMatch(r.stdout + r.stderr, /delete/);
+});
+
+const crlf = (path: string) => writeFileSync(path, readFileSync(path, "utf8").replace(/\r?\n/g, "\r\n"));
+const allCrlf = (path: string) => !/(?<!\r)\n/.test(readFileSync(path, "utf8"));
+
+test("candidates and proposals saved with Windows line endings are read, and keep them", () => {
+  const home = setup(twoSessions, "- **C-1** (2026-01-10) Release a package.\n");
+  crlf(join(home, "candidates.md"));
+  assert.equal(scan(home).status, 0);
+  assert.match(readFileSync(join(home, "candidates.md"), "utf8"), /C-1.*\r\n  seen: 2 · /);
+  assert.ok(allCrlf(join(home, "candidates.md")));
+
+  const path = join(home, "proposals", proposals(home)[0]);
+  crlf(path);
+  writeFileSync(join(home, "..", "shop/.devmind/episodic/sessions/2026-01-12-ship.md"), "- [own] third release [pattern C-1]\n");
+  assert.equal(scan(home).status, 0);
+  assert.match(readFileSync(path, "utf8"), /## Evidence \(3 sessions\)\r\n/);
+  assert.ok(allCrlf(path));
+
+  const before = readFileSync(path, "utf8");
+  writeFileSync(join(home, "candidates.md"), S1);
+  const r = scan(home);
+  assert.equal(r.status, 1);
+  assert.match(r.stdout + r.stderr, /C-1: .*as a persona rule/);
+  assert.equal(readFileSync(path, "utf8"), before);
+});
+
+test("trailing spaces on a proposal's headings don't stop the scan from seeing them", () => {
+  const home = setup(twoSessions, S1);
+  scan(home);
+  const path = join(home, "proposals", proposals(home)[0]);
+  writeFileSync(path, readFileSync(path, "utf8").replace(/^(#.*)$/gm, "$1  "));
+  writeFileSync(join(home, "..", "shop/.devmind/episodic/sessions/2026-01-12-ship.md"), "- [own] third release [pattern C-1]\n");
+  assert.equal(scan(home).status, 0);
+  assert.match(readFileSync(path, "utf8"), /## Evidence \(3 sessions\)\n/);
+  writeFileSync(join(home, "candidates.md"), S1.replace("  kind: skill\n", ""));
+  const r = scan(home);
+  assert.match(r.stdout + r.stderr, /C-1: .*as a skill; delete/);
+});

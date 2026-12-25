@@ -47,8 +47,9 @@ The personal layer is `~/.devmind/`, or `$DEVMIND_HOME` when that is set. If it 
 1. Take this project's lines from `flags.md` and add the corrections and repeated choices you saw yourself.
 2. A pattern is about the developer in any project. A choice about this project's code is a decision, not a pattern, and a flag can be a false alarm.
 3. Link each pattern to the candidate in `candidates.md` that says the same, or add one, and tag its line in the session file `[pattern C-n]`.
-4. Delete this project's handled lines from `flags.md`, false alarms too. Other projects' lines stay.
-5. Run `node --no-warnings <personal layer>/tools/scan.mts`.
+4. Do the same for your own way of working: an `[own]` flow with several steps that could come back in other work is a skill candidate. Tag it with the `kind: skill` candidate for the same flow, or add one with `  kind: skill` on the line below it. Do this the first time you see the flow, because the next session can only recognize it if it is written down. A single choice or a one-off fix isn't one.
+5. Delete this project's handled lines from `flags.md`, false alarms too. Other projects' lines stay.
+6. Run `node --no-warnings <personal layer>/tools/scan.mts`. If it wrote a skill proposal, fill in its steps, trigger and dependencies from the sessions it lists.
 
 ## 6. Check
 
