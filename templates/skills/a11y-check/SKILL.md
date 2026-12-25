@@ -57,7 +57,7 @@ When adding the ESLint rules:
   export default [
     {
       ...recommended,
-      files: ["**/*.tsx"],
+      files: ["**/*.{jsx,tsx}"],
       languageOptions: {
         ...recommended.languageOptions,
         parser: babelParser,

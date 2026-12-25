@@ -38,7 +38,7 @@ devmind is a developer's mind, not only a memory: the developer's habits become 
 ## In progress
 
 - `feature` and the stack-neutral `test-first` and `a11y-check` merged (devmind#11), installed in both skill folders. Limits of the five runs: session file.
-- Branch `fix/feature-trial`, PR open: wording fixes from Haluk's trial in respec-app (`feature` fired unnamed and held its gates). One rerun on the sample React shop passes. Installed in both skill folders.
+- devmind#12: wording fixes from Haluk's trial in respec-app (`feature` fired unnamed and held its gates). One rerun on the sample React shop passes. Installed in both skill folders.
 - `a11y-check`: known limits of the keyboard walk are in the session file, Inkspect round 3.
 
 ## Open questions
@@ -50,4 +50,4 @@ devmind is a developer's mind, not only a memory: the developer's habits become 
 
 ## Next step
 
-Merge the PR when Haluk says so. Then the session-end routine as a skill (AD-7).
+The session-end routine as a skill (AD-7).
