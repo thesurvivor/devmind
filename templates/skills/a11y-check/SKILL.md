@@ -52,14 +52,11 @@ When adding the ESLint rules:
   import babelParser from "@babel/eslint-parser";
   import jsxA11y from "eslint-plugin-jsx-a11y";
 
-  const recommended = jsxA11y.flatConfigs.recommended;
-
   export default [
+    { ...jsxA11y.flatConfigs.recommended, files: ["**/*.{jsx,tsx}"] },
     {
-      ...recommended,
-      files: ["**/*.{jsx,tsx}"],
+      files: ["**/*.tsx"], // .jsx keeps the parser it has
       languageOptions: {
-        ...recommended.languageOptions,
         parser: babelParser,
         parserOptions: {
           requireConfigFile: false,
