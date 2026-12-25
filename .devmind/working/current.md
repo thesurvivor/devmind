@@ -14,16 +14,12 @@ Long-term ones are in `semantic/decisions.md`; read them before changing skills,
 
 - **AD-2** (2026-12-21) A rule that names a skill (`uses: <skill>`) triggers it strictly: a UserPromptSubmit hook calls it, and a gate hook (PreToolUse or Stop running the skill's script) holds the work until the check passes. Claude Code and Codex both.
   affects: adapters/ · depends: AD-1 · source: 2026-12-21-skills-and-workflows
-- **AD-4** (2026-12-21) Work that repeats as `[own]` across sessions is offered as a skill candidate; the developer chooses. Any flow can also be turned into a skill on request. Skills are made only with the agent's skill creator (Claude Code: the skill-creator plugin; Codex: its `.system/skill-creator`).
-  affects: templates/personal/tools/scan.mts · depends: AD-3 · source: 2026-12-21-skills-and-workflows
-- **AD-7** (2026-12-21) The starter pack ships `test-first`, `a11y-check`, the session-end routine as a skill, and one example workflow, `feature`: test-first, a11y-check when the UI changed, report (changed 2026-12-22 from `component`: workflows must fit backend work too).
-  affects: templates/ · depends: AD-5, AD-6 · source: 2026-12-21-skills-and-workflows
 
 ## In progress
 
-- `session-end` is in `main` (devmind#13) and installed in both skill folders. Not tried: a real close, Codex.
-- Skill candidates (AD-4) are in `main` (devmind#14) and installed. Not tried: `session-end` run with the new step.
-- Guard setting on `feat/guard-setting`: PR devmind#15 open, Inkspect rounds 1 to 3 fixed, waiting for round 4; turned on for Haluk, with two ask rules in `~/.claude/settings.json`. respec-app has its own guard and isn't covered.
+- `session-end` is in `main` (devmind#13) and installed in both skill folders; first real close 2026-12-26. Not tried: Codex.
+- Skill candidates (AD-4) are in `main` (devmind#14) and installed; first real skill candidate is C-8.
+- Guard setting is in `main` (devmind#15); turned on for Haluk, with two ask rules in `~/.claude/settings.json`. What it still misses: `proposals/2026-12-26-guard-gaps.md`.
 
 ## Open questions
 
@@ -35,4 +31,5 @@ Long-term ones are in `semantic/decisions.md`; read them before changing skills,
 
 ## Next step
 
-Merge devmind#15 if round 4 has no P1 or P2 (Haluk said yes), then AD-2 with part 2 of `proposals/2026-12-26-hands-off-workflows.md`: rules that trigger a skill through hooks, permissions and gates in a workflow.
+1. The two guard gaps Haluk approved (`if git push …`, `--git-dir`) in `proposals/2026-12-26-guard-gaps.md`: test first, own branch from `main`, own small PR.
+2. AD-2 on `feat/skill-rules` with part 2 of `proposals/2026-12-26-hands-off-workflows.md`: rules that trigger a skill through hooks, permissions and gates in a workflow. Start with acceptance criteria and open questions for Haluk; no code before a yes.
