@@ -23,7 +23,7 @@ Long-term ones are in `semantic/decisions.md`; read them before changing skills,
 
 - `session-end` is in `main` (devmind#13) and installed in both skill folders. Not tried: a real close, Codex.
 - Skill candidates (AD-4) are in `main` (devmind#14) and installed. Not tried: `session-end` run with the new step.
-- Guard setting on `feat/guard-setting`: hook, tests and docs written; turned on for Haluk, with two ask rules in `~/.claude/settings.json`. respec-app has its own guard and isn't covered.
+- Guard setting on `feat/guard-setting`: PR devmind#15 open, Inkspect round 1 fixed, waiting for round 2; turned on for Haluk, with two ask rules in `~/.claude/settings.json`. respec-app has its own guard and isn't covered.
 
 ## Open questions
 
@@ -35,4 +35,4 @@ Long-term ones are in `semantic/decisions.md`; read them before changing skills,
 
 ## Next step
 
-The PR of `feat/guard-setting`, then AD-2 with part 2 of `proposals/2026-12-26-hands-off-workflows.md`: rules that trigger a skill through hooks, permissions and gates in a workflow.
+Merge devmind#15 once its review is clean and Haluk says yes, then AD-2 with part 2 of `proposals/2026-12-26-hands-off-workflows.md`: rules that trigger a skill through hooks, permissions and gates in a workflow.
