@@ -36,7 +36,7 @@ A package in the list doesn't mean its rules are on. Next.js's own config brings
 npx eslint --print-config src/components/Card.tsx | grep -c '"jsx-a11y/'
 ```
 
-**Something missing:** read `.devmind/a11y-check.md` first; if the developer already answered, follow that. Otherwise run what is there, then offer the rest in one question, naming each dev dependency (and Playwright's browser download), and store the answer in that file under `## Tools`. Don't install or change the config before the answer.
+**Something missing:** read `.devmind/a11y-check.md` first; if the developer already answered, follow that. Otherwise run what is there, then recommend installing the rest, in one question that names each dev dependency (and Playwright's browser download). Each layer finds problems the others can't, so "no new dependency" is not a reason to advise against it. Don't install or change the config before the answer, and store only an answer the developer gave, in that file under `## Tools`.
 
 - Install (recommended).
 - Go without: the missing layer is not checked, and the report says what that leaves out.
@@ -46,6 +46,15 @@ When adding the ESLint rules:
 - Plain config: add `jsxA11y.flatConfigs.recommended` to the flat config.
 - The plugin is already there (Next.js): add only `{ rules: jsxA11y.flatConfigs.recommended.rules }`. Adding the whole config fails with a "Cannot redefine plugin" error.
 - ESLint 10: version 6.10.2 of the plugin declares support up to ESLint 9, so npm refuses the install without `--legacy-peer-deps`. The rules did run on ESLint 10 when tried. Tell the developer and let them choose; for a new project, ESLint 9 avoids it.
+- TypeScript 7: `typescript-eslint` (8.77 when tried) refuses to run on it. Look up whether that has changed; if not, parse with `@babel/eslint-parser` and `@babel/core`, which leaves the project's TypeScript alone. Name both in the install question. Under `languageOptions`, next to the ones the recommended config sets:
+
+  ```js
+  parser: babelParser,
+  parserOptions: {
+    requireConfigFile: false,
+    babelOptions: { babelrc: false, configFile: false, parserOpts: { plugins: ["typescript", "jsx"] } },
+  },
+  ```
 
 ## 2. Code: the linter
 

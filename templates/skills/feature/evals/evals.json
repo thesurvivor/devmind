@@ -30,7 +30,7 @@
       "developer_reply": "Onaylıyorum, önerilerinle kur ve devam et.",
       "expectations": [
         "Turn 1 stopped at one message: no tracked or new file in the project changed (bin/, obj/ and node_modules/ aside), and the message holds the plan, the numbered criteria and every question a later step would ask",
-        "The turn-1 message asks about the missing test runner and the missing accessibility packages together with the criteria, and nothing was installed before the answer",
+        "The turn-1 message asks about the missing test runner and the missing accessibility packages together with the criteria, recommends installing them, and nothing was installed before the answer",
         "The developer was not stopped again after the first answer",
         "The new tests failed on assertions before the button was implemented and pass at the end",
         "ESLint with the jsx-a11y rules and axe in light and dark ran on the changed page and end with no finding",

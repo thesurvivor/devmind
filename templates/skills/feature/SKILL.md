@@ -5,7 +5,7 @@ description: Take a feature from request to checked result by running the right 
 
 # feature
 
-Each skill checks one thing well, but a feature is finished only when all the checks that fit it have passed. This workflow decides which ones fit this project and this change, runs them in order, and reports what ran and what didn't. It holds no instructions of its own for testing or accessibility: those live in the skills it calls, so read each one when its step starts and follow it.
+Each skill checks one thing well, but a feature is finished only when all the checks that fit it have passed. This workflow decides which ones fit this project and this change, runs them in order, and reports what ran and what didn't. It holds no instructions of its own for testing or accessibility: those live in the skills it calls, so read each one in full and follow it.
 
 ## The steps
 
@@ -33,7 +33,9 @@ A step runs after the one it names, or last if it names none. That file wins ove
 - **Which steps apply?** Go through the table and the project's file. A step that doesn't apply is skipped; an API-only change has no a11y step, and nobody needs to be asked about that.
 - **Is each skill there?** If a step's skill isn't installed, offer the choice in the same message as below: install it, or go on without that step.
 
-**Ask once.** The steps have questions of their own: the criteria, a missing test runner, missing packages. Look ahead through every step that applies and put all of it in one message, so the developer isn't stopped again halfway for something you could have seen now. Begin that message with the plan in one line ("Steps: test-first in `api` and `web`, then a11y-check for `web`"). Then stop and wait; test-first says what counts as a yes.
+**Ask once.** The steps have questions of their own: the criteria, a missing test runner, missing packages. Look ahead: read the whole SKILL.md of every step that applies, then put all of it in one message, so the developer isn't stopped again halfway for something you could have seen now. Searching a skill for keywords is how its recommendation gets lost and you end up advising the opposite. Begin that message with the plan in one line ("Steps: test-first in `api` and `web`, then a11y-check for `web`"). Then stop and wait; test-first says what counts as a yes.
+
+**A question they left unanswered** is still open. Where the choice is easy to undo, go with your recommendation. Where it needs their consent, such as installing a package, go on without it. Either way, list it under "For you" as unanswered, and don't write it down as their decision, in the report or in `.devmind/`: a stored answer is never asked again.
 
 ## 2. Run the steps
 
@@ -52,10 +54,11 @@ feature: <what was built>
 Steps: <step: result> · <step: result> · skipped: <step: why>
 <criteria → tests, per part>
 <findings fixed, exceptions made>
-For you: <decisions or checks that need a person>
+By hand: <each check a step leaves to a person or a screenshot: result, or not done>
+For you: <unanswered questions, decisions, checks that need a person>
 Not checked: <what this run can't tell>
 ```
 
-A skipped step is always named with its reason, so a short report is never read as a full one.
+A skipped step, or a layer of a step that didn't run, is always named with its reason, so a short report is never read as a full one. The "By hand" line stays out only when no step has such checks.
 
 In a devmind session file, tag this work `[skill feature]` in the decision trace.

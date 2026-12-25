@@ -1,6 +1,6 @@
 # Working memory
 
-Updated: 2026-12-23
+Updated: 2026-12-25
 
 Budget: 6000 characters; `graph.mts check` fails past it. Finished work and history go to the session file.
 
@@ -37,8 +37,9 @@ devmind is a developer's mind, not only a memory: the developer's habits become 
 
 ## In progress
 
-- Branch `feat/feature-workflow`, PR open: `feature` written; `test-first` waits for a yes on the final criteria; `test-first` and `a11y-check` made stack-neutral (AD-12). Five runs pass (C# API, React, both; `test-first` answers-only and C#); limits in the session file. Installed in both skill folders.
-- `a11y-check` merged (devmind#10). Known limits of the keyboard walk: session file, Inkspect round 3.
+- `feature` and the stack-neutral `test-first` and `a11y-check` merged (devmind#11), installed in both skill folders. Limits of the five runs: session file.
+- Branch `fix/feature-trial`, PR open: wording fixes from Haluk's trial in respec-app (`feature` fired unnamed and held its gates). One rerun on the sample React shop passes. Installed in both skill folders.
+- `a11y-check`: known limits of the keyboard walk are in the session file, Inkspect round 3.
 
 ## Open questions
 
@@ -49,4 +50,4 @@ devmind is a developer's mind, not only a memory: the developer's habits become 
 
 ## Next step
 
-Merge the PR when Haluk says so; Haluk tries `feature` in a real project without naming it. Then the session-end routine as a skill (AD-7).
+Merge the PR when Haluk says so. Then the session-end routine as a skill (AD-7).
