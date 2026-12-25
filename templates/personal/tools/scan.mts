@@ -8,7 +8,8 @@ import { basename, join } from "node:path";
 
 const HEAD = /^- \*\*(C-\d+)\*\* \((\d{4}-\d{2}-\d{2})\) (.+)$/;
 const META = /^\s+(?:kind|seen): /;
-const KIND = /^\s+kind: (.*?)\s*(?:·|$)/m;
+const KIND = /^\s+kind: (.*?)\s*(?:·|$)/gm;
+const EVIDENCE = /^## Evidence(?: \(\d+ sessions\))?$/gm;
 const TAGS = /\[pattern([^\]]*)\]/g;
 const PROJECT = /^- `([^`]+)`/;
 // Session files must be named YYYY-MM-DD-<topic> (the scan skips and reports others), so a key of that
@@ -83,7 +84,9 @@ export function scan(home: string, today: string): Result {
     let metaLines = 0;
     while (META.test(lines[i + 1 + metaLines] ?? "")) metaLines++;
     const meta = lines.slice(i + 1, i + 1 + metaLines).join("\n");
-    const kind = KIND.exec(meta)?.[1];
+    // Two different kinds are kept as one unknown kind, so the problem below names both.
+    const kinds = new Set([...meta.matchAll(KIND)].map((m) => m[1]));
+    const kind = kinds.size ? [...kinds].join(", ") : undefined;
     if (kind !== undefined && kind !== "skill") problems.push(`${h[1]}: unknown kind "${kind}" in candidates.md (skill, or no kind for a rule)`);
     // Evidence from scanned projects is rebuilt from their session files, so a corrected tag drops out;
     // evidence the agent logged by hand (`<project>/conversation <date> (note)`) is kept, so a renamed
@@ -130,13 +133,20 @@ export function scan(home: string, today: string): Result {
   const written: string[] = [];
   const updated: string[] = [];
   for (const c of candidates) {
+    const known = c.kind === undefined || c.kind === "skill";
     const old = existing.find((f) => f.endsWith(`-${c.id}.md`));
     if (old) {
       // The scan owns the evidence section of an open proposal, at any count, so it never shows stale sources;
       // the rule text and a decided status stay as they are. Status is read above the evidence, never from it.
       const body = readFileSync(join(dir, old), "utf8");
-      const at = body.indexOf("## Evidence");
+      // The last such heading on a line of its own: a section the agent filled in may show the same heading.
+      const at = [...body.matchAll(EVIDENCE)].at(-1)?.index ?? -1;
       if (at < 0 || !/^Status: open/m.test(body.slice(0, at))) continue;
+      const [other, wanted] = c.kind === "skill" ? ["as a persona rule", "as a skill"] : ["as a skill", "as a persona rule"];
+      if (known && body.startsWith(`# Proposal: ${c.id} ${other}\n`)) {
+        problems.push(`${c.id}: proposals/${old} was written ${other}; delete it and scan again to get one ${wanted}`);
+        continue;
+      }
       const next = body.slice(0, at) + evidenceSection(c);
       if (next !== body) {
         writeFileSync(join(dir, old), next);
@@ -144,7 +154,7 @@ export function scan(home: string, today: string): Result {
       }
       continue;
     }
-    if (c.evidence.size < 2 || (c.kind !== undefined && c.kind !== "skill")) continue;
+    if (c.evidence.size < 2 || !known) continue;
     const file = `${today}-${c.id}.md`;
     const sections = c.kind === "skill" ? skillSections : ruleSections;
     writeFileSync(join(dir, file), [...sections(c, today), evidenceSection(c)].join("\n"));
