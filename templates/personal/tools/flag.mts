@@ -43,7 +43,7 @@ if (import.meta.filename === realpathSync(process.argv[1])) {
     const file = join(home, "flags.md");
     appendFileSync(file, (existsSync(file) ? "" : HEADER) + queueLine(prompt, cwd));
     const additionalContext =
-      "devmind: this message may be a correction or a standing preference; it is queued in ~/.devmind/flags.md. If it is one, follow it now, and at session end link it to a candidate (session routine step 3).";
+      "devmind: this message may be a correction or a standing preference; it is queued in ~/.devmind/flags.md. If it is one, follow it now, and at session end link it to a candidate.";
     console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext } }));
   });
 }
