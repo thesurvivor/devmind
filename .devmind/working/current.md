@@ -34,4 +34,4 @@ Long-term ones are in `semantic/decisions.md`; read them before changing skills,
 
 ## Next step
 
-Close the PR of `feat/skill-candidates` once Inkspect has reviewed it. Then, in its own PR, the personal setting that turns off the guard's boxes for commit and push: criteria to Haluk first (`proposals/2026-12-26-hands-off-workflows.md`, part 1). Then AD-2 with part 2.
+Close the PR of `feat/skill-candidates` once Inkspect has reviewed it. Then, in its own PR, the personal setting that turns off the guard's boxes for commit and push: test first, on `feat/guard-setting`; the confirmed criteria are in `proposals/2026-12-26-hands-off-workflows.md`. Then AD-2 with part 2.

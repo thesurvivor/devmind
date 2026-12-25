@@ -1,12 +1,23 @@
 # Workflows that run without approval boxes
 
-Status: open · extends AD-2 and AD-6 · session 2026-12-21-skills-and-workflows
+Status: part 1 approved 2026-12-26, part 2 open · extends AD-2 and AD-6 · session 2026-12-21-skills-and-workflows
 
 ## Why
 
 Haluk, 2026-12-26: a developer whose company uses Jira writes "there's a new task assigned to me". Their own workflow reads the task, runs `test-first`, asks whether the criteria are right, then works up to the pull request on its own, writes a report on it, waits for a review tool if there is one, and merges after a person has approved the review. No approval box should open on the way.
 
 Today the guard hook opens one for `git commit` and `git push` unless the message being answered is a "commit and push" line; a plain "yes" to the agent's own question doesn't count. It misses the same commands on a later line of a multi-line command and behind `git -C`, and never asks about `gh pr merge`. (checked 2026-12-26: hook run with sample input)
+
+## Criteria for part 1 (confirmed by Haluk 2026-12-26)
+
+1. With the setting on, `git commit` and `git push` on a work branch open no box, whatever the message being answered says.
+2. Without the setting everything stays as it is.
+3. With it on, these still ask: a commit on or a push to `main`, a force push, git commands that discard uncommitted work, deleting files, new packages.
+4. It is read from the personal layer only; the same setting inside a project is ignored.
+5. A broken file or a wrong value means the hook keeps asking.
+6. The hook also sees a commit or push on a later line of a command and behind `git -C`.
+
+The agent can't change the setting on its own: an ask rule in `~/.claude/settings.json`, as for `persona.md`.
 
 ## Two parts
 
