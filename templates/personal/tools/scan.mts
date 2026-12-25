@@ -7,14 +7,15 @@ import { homedir } from "node:os";
 import { basename, join } from "node:path";
 
 const HEAD = /^- \*\*(C-\d+)\*\* \((\d{4}-\d{2}-\d{2})\) (.+)$/;
-const META = /^\s+seen: /;
+const META = /^\s+(?:kind|seen): /;
+const KIND = /^\s+kind: (.*?)\s*(?:·|$)/m;
 const TAGS = /\[pattern([^\]]*)\]/g;
 const PROJECT = /^- `([^`]+)`/;
 // Session files must be named YYYY-MM-DD-<topic> (the scan skips and reports others), so a key of that
 // shape is rebuilt from the files and anything else, like `conversation <date> (note)`, was logged by hand.
 const SESSION_KEY = /^\d{4}-\d{2}-\d{2}-[^\s()/]+$/;
 
-type Candidate = { id: string; text: string; line: number; hasMeta: boolean; evidence: Map<string, string> };
+type Candidate = { id: string; text: string; kind?: string; line: number; metaLines: number; evidence: Map<string, string> };
 export type Result = { candidates: Candidate[]; written: string[]; updated: string[]; problems: string[] };
 
 // A comma inside parentheses belongs to a note on one source, not to the list.
@@ -25,6 +26,39 @@ const evidenceSection = (c: Candidate) => [
   ...[...c.evidence].map(([s, line]) => `- ${s}${line ? `: ${line}` : ""}`),
   "",
 ].join("\n");
+const ruleSections = (c: Candidate, today: string) => [
+  `# Proposal: ${c.id} as a persona rule`,
+  "",
+  `Status: open (written by scan, ${today}). Approve, edit or reject; only an approved rule goes into persona.md.`,
+  "",
+  "## Rule",
+  "",
+  `- **P-?** (${today}) ${c.text}`,
+  `  scope: global · source: ${c.id} · confirmed: —`,
+  "",
+];
+const skillSections = (c: Candidate, today: string) => [
+  `# Proposal: ${c.id} as a skill`,
+  "",
+  `Status: open (written by scan, ${today}). Approve, edit or reject; an approved one is built with the agent's skill creator.`,
+  "",
+  "## Purpose",
+  "",
+  c.text,
+  "",
+  "## Steps",
+  "",
+  "<the agent fills this in from the evidence below>",
+  "",
+  "## Trigger",
+  "",
+  "<what the developer says or does when it should run, and when it should not>",
+  "",
+  "## Dependencies",
+  "",
+  "<what it needs, and how it works without it; or none>",
+  "",
+];
 
 export function scan(home: string, today: string): Result {
   const problems: string[] = [];
@@ -45,15 +79,20 @@ export function scan(home: string, today: string): Result {
   lines.forEach((l, i) => {
     const h = HEAD.exec(l);
     if (!h) return;
-    const hasMeta = META.test(lines[i + 1] ?? "");
+    // Two lines when the agent added `kind: skill` next to an existing `seen` line; written back as one.
+    let metaLines = 0;
+    while (META.test(lines[i + 1 + metaLines] ?? "")) metaLines++;
+    const meta = lines.slice(i + 1, i + 1 + metaLines).join("\n");
+    const kind = KIND.exec(meta)?.[1];
+    if (kind !== undefined && kind !== "skill") problems.push(`${h[1]}: unknown kind "${kind}" in candidates.md (skill, or no kind for a rule)`);
     // Evidence from scanned projects is rebuilt from their session files, so a corrected tag drops out;
     // evidence the agent logged by hand (`<project>/conversation <date> (note)`) is kept, so a renamed
     // or deleted session file drops out instead of counting twice.
-    const logged = (hasMeta ? list(/evidence: (.*)$/.exec(lines[i + 1])?.[1] ?? "") : []).filter((e) => {
+    const logged = list(/evidence: (.*)$/m.exec(meta)?.[1] ?? "").filter((e) => {
       const [project, ...session] = e.split("/");
       return !projects.has(project) || !SESSION_KEY.test(session.join("/"));
     });
-    candidates.push({ id: h[1], text: h[3], line: i, hasMeta, evidence: new Map(logged.map((e) => [e, ""])) });
+    candidates.push({ id: h[1], text: h[3], kind, line: i, metaLines, evidence: new Map(logged.map((e) => [e, ""])) });
   });
   const byId = new Map(candidates.map((c) => [c.id, c]));
 
@@ -81,8 +120,8 @@ export function scan(home: string, today: string): Result {
   for (const c of [...candidates].reverse()) {
     const ev = [...c.evidence.keys()];
     const names = [...new Set(ev.map((e) => e.split("/")[0]))];
-    const meta = `  seen: ${ev.length} · projects: ${names.join(", ") || "—"} · evidence: ${ev.join(", ") || "—"}`;
-    lines.splice(c.line + 1, c.hasMeta ? 1 : 0, meta);
+    const meta = `  ${c.kind === undefined ? "" : `kind: ${c.kind} · `}seen: ${ev.length} · projects: ${names.join(", ") || "—"} · evidence: ${ev.join(", ") || "—"}`;
+    lines.splice(c.line + 1, c.metaLines, meta);
   }
   writeFileSync(path, lines.join("\n"));
 
@@ -105,20 +144,10 @@ export function scan(home: string, today: string): Result {
       }
       continue;
     }
-    if (c.evidence.size < 2) continue;
+    if (c.evidence.size < 2 || (c.kind !== undefined && c.kind !== "skill")) continue;
     const file = `${today}-${c.id}.md`;
-    writeFileSync(join(dir, file), [
-      `# Proposal: ${c.id} as a persona rule`,
-      "",
-      `Status: open (written by scan, ${today}). Approve, edit or reject; only an approved rule goes into persona.md.`,
-      "",
-      "## Rule",
-      "",
-      `- **P-?** (${today}) ${c.text}`,
-      `  scope: global · source: ${c.id} · confirmed: —`,
-      "",
-      evidenceSection(c),
-    ].join("\n"));
+    const sections = c.kind === "skill" ? skillSections : ruleSections;
+    writeFileSync(join(dir, file), [...sections(c, today), evidenceSection(c)].join("\n"));
     written.push(file);
   }
   return { candidates, written, updated, problems };
@@ -126,7 +155,7 @@ export function scan(home: string, today: string): Result {
 
 if (import.meta.filename === realpathSync(process.argv[1])) {
   const home = process.env.DEVMIND_HOME ?? join(homedir(), ".devmind");
-  const r = scan(home, new Date().toISOString().slice(0, 10));
+  const r = scan(home, new Date().toLocaleDateString("sv-SE")); // sv-SE writes the local date as YYYY-MM-DD
   for (const c of r.candidates) console.log(`${c.id}: seen ${c.evidence.size}`);
   for (const f of r.written) console.log(`proposal written: proposals/${f}`);
   for (const f of r.updated) console.log(`proposal evidence updated: proposals/${f}`);
