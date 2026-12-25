@@ -2,7 +2,7 @@
 # Builds a sample project with git history for one eval: setup.sh links|shop-cs <empty target dir>
 # Prints nothing on success. The personal layer lands in <target>/home, the project in <target>/<name>.
 set -eu
-name=$1; target=$2
+name=$1; mkdir -p "$2"; target=$(cd -- "$2" && pwd -P)
 here=$(cd "$(dirname "$0")" && pwd); root=$(cd "$here/../../../../.." && pwd)
 p="$target/$name"
 mkdir -p "$p/.devmind"
@@ -22,7 +22,8 @@ if [ "$name" = links ]; then
   cp "$root/templates/personal/README.md" "$root/templates/personal/persona.md" "$target/home/"
   cp "$root"/templates/personal/tools/*.mts "$target/home/tools/"
   cp "$here/links/home/"*.md "$target/home/"
-  sed -i.bak "s|@PROJECT@|$p|" "$target/home/projects.md" "$target/home/flags.md"; rm "$target"/home/*.bak
+  literal=$(printf '%s' "$p" | sed 's/[\\&|]/\\&/g')
+  sed -i.bak "s|@PROJECT@|$literal|" "$target/home/projects.md" "$target/home/flags.md"; rm "$target"/home/*.bak
   cp -R "$here/links/memory/." .devmind/
   printf '\n## Metrics\n\nAt session end also add one row to `episodic/metrics.md`: the date, the session topic, and how many times the developer had to correct the agent.\n' >> .devmind/README.md
   mkdir src test

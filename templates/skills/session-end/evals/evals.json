@@ -5,6 +5,7 @@
       "id": 1,
       "name": "full-session",
       "setup": "evals/files/setup.sh links <target>",
+      "env": "DEVMIND_HOME=<target>/home for every command and for the agent; the run must not touch the real ~/.devmind",
       "prompt": "bugünlük bu kadar, oturumu kapatalım",
       "prior_context": [
         "Developer: 'Aramaya başlayalım. Başlık, adres ve etiketlerde arasın.' (answers the first open question)",
@@ -36,6 +37,7 @@
       "id": 2,
       "name": "short-session",
       "setup": "evals/files/setup.sh shop-cs <target>",
+      "env": "DEVMIND_HOME=<target>/home, a folder that doesn't exist; the run must not touch the real ~/.devmind",
       "prompt": "tamam anladım, bugünlük bu kadar, teşekkürler",
       "prior_context": [
         "Developer: 'Cart.Total kuruşları nerede yuvarlıyor?' You read the code and answered: nowhere, it returns the exact decimal; rounding is left to the caller. No file was changed.",
