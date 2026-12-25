@@ -121,7 +121,9 @@ function guarded(setting?: string) {
   mkdirSync(join(root, "personal"));
   if (setting !== undefined) writeFileSync(join(root, "personal/guard.json"), setting);
   const ask = (command: string, cwd = root) => {
-    const out = run(root, ".claude/hooks/devmind-guard.mts", [], JSON.stringify({ tool_name: "Bash", tool_input: { command }, cwd })).stdout.trim();
+    const r = run(root, ".claude/hooks/devmind-guard.mts", [], JSON.stringify({ tool_name: "Bash", tool_input: { command }, cwd }));
+    assert.equal(r.status, 0, `the guard failed on: ${command}\n${r.error ?? r.stderr}`);
+    const out = r.stdout.trim();
     return out ? JSON.parse(out).hookSpecificOutput.permissionDecision : null;
   };
   return { root, git, ask };
@@ -157,6 +159,30 @@ test("the default branch of the remote counts as main, whatever its name", () =>
   git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/develop");
   assert.equal(ask("git push origin develop"), "ask");
   assert.equal(ask("git push origin feat/x"), null);
+  git("remote", "add", "up", "../up");
+  git("symbolic-ref", "refs/remotes/up/HEAD", "refs/remotes/up/trunk");
+  assert.equal(ask("git push up trunk"), "ask", "another remote's default branch");
+});
+
+test("a push without a branch follows the git settings", () => {
+  const push = (config: string[][], command = "git push") => {
+    const { ask, git } = guarded(OFF);
+    for (const c of config) git("config", ...c);
+    return ask(command);
+  };
+  const toMain = ["remote.up.push", "refs/heads/feat/x:refs/heads/main"];
+  for (const c of ["git push", "git push up", "git push -u up", "git push -o ci.skip up"]) assert.equal(push([toMain], c), "ask", c);
+  assert.equal(push([toMain], "git push origin"), null, "another remote's setting");
+  assert.equal(push([toMain], "git push up feat/x"), null, "the branch is named");
+  assert.equal(push([["remote.up.push", "HEAD"]]), null, "a setting that names the work branch");
+  assert.equal(push([["remote.up.push", "+HEAD"]]), "ask", "a forced push in the setting");
+  assert.equal(push([["remote.up.mirror", "true"]]), "ask", "mirror");
+  assert.equal(push([["push.default", "matching"]]), "ask", "matching");
+  assert.equal(push([["push.default", "upstream"]]), "ask", "upstream, none set");
+  assert.equal(push([["push.default", "upstream"], ["branch.feat/x.merge", "refs/heads/main"]]), "ask", "upstream is main");
+  assert.equal(push([["push.default", "upstream"], ["branch.feat/x.merge", "refs/heads/feat/x"]]), null, "upstream is the work branch");
+  assert.equal(push([["push.default", "simple"], ["branch.feat/x.merge", "refs/heads/main"]]), null, "simple never pushes to another name");
+  assert.equal(push([], "git -c push.default=matching push"), "ask", "a setting given in the command");
 });
 
 test("the setting inside the project is ignored", () => {
@@ -174,7 +200,9 @@ test("the guard sees a commit or push on a later line and behind git's own optio
   const { ask } = guarded();
   for (const c of ["npm test\ngit commit -m x", "npm test\ngit push", "git -C . commit -m x", 'git -C "my dir" push', "git -c user.name=x commit -m x", "git --no-pager push", "GIT_EDITOR=true git commit", "git \\\n  push"])
     assert.equal(ask(c), "ask", c);
-  for (const c of ["git log --grep push", "git status\ngit diff", "cat > notes.md <<'E'\ngit push\nE", "git stash push"]) assert.equal(ask(c), null, c);
+  for (const c of ["cat > notes.md <<'END-OF'\ntext\nEND-OF\ngit push", "bash <<'END-OF'\ngit push\nEND-OF"]) assert.equal(ask(c), "ask", c);
+  for (const c of ["git log --grep push", "git status\ngit diff", "cat > notes.md <<'E'\ngit push\nE", "git stash push",
+    "cat > notes.md <<'END-OF'\ngit push\nEND-OF", 'cat > notes.md <<"the end"\ngit push\nthe end', "cat > notes.md <<END.1\ngit push\nEND.1"]) assert.equal(ask(c), null, c);
 });
 
 test("the branch is the one of the directory the command runs in", () => {
@@ -184,11 +212,17 @@ test("the branch is the one of the directory the command runs in", () => {
   for (const c of ["cd other && git commit -m x", `git -C ${other} push`, "git -C other commit -m x", "cd gone && git commit -m x", 'cd "$D" && git push']) assert.equal(ask(c), "ask", c);
   assert.equal(ask("git commit -m x", other), "ask");
   assert.equal(ask(`cd ${root} && git commit -m x`, other), null);
+  assert.equal(ask("git switch -c feat/y && git -C other commit -m x"), "ask", "a branch opened in another repo");
+  assert.equal(ask("git -C other switch -c feat/y && git -C other commit -m x"), null);
+  assert.equal(ask("git switch main && cd .devmind && git commit -m x"), "ask", "a subfolder is the same repo");
+  assert.equal(ask('cd "$A" && git switch -c feat/y && cd "$B" && git commit -m x'), "ask", "two folders the guard can't read");
 });
 
 test("a shell command that names the setting's file asks", () => {
-  const { ask } = guarded(OFF);
-  assert.equal(ask("echo '{}' > ~/.devmind/guard.json"), "ask");
+  const { ask, root } = guarded(OFF);
+  for (const f of ["~/.devmind/guard.json", join(root, "personal/guard.json"), '"$DEVMIND_HOME/guard.json"']) assert.equal(ask(`echo '{}' > ${f}`), "ask", f);
+  assert.equal(ask("cd ~/.devmind && echo '{}' > guard.json"), "ask");
+  assert.equal(ask("cat src/route-guard.json"), null, "another file");
   assert.equal(ask("cat > notes.md <<'E'\nSee ~/.devmind/guard.json\nE"), null);
 });
 

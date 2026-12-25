@@ -75,37 +75,47 @@ const git = (dir: string, ...args: string[]) => {
 
 // What the shell runs: continued lines joined, and heredoc bodies (a commit message, a file) left out unless a shell reads them.
 const commandText = (cmd: string) =>
-  cmd.replace(/\\\n/g, " ").replace(/^(.*)(?<!<)<<(?!<)-?\s*(["']?)(\w+)\2(.*)\n[\s\S]*?^\s*\3\b/gm, (all, before, _quote, _end, rest) => (/(^|[;&|\s])(ba|z)?sh(\s|$)/.test(before) ? all : before + rest));
+  cmd.replace(/\\\n/g, " ").replace(/^(.*)(?<!<)<<(?!<)-?\s*(?:(["'])(.+?)\2|\\?([^\s"'\\|&;<>()]+))(.*)\n[\s\S]*?^\s*\3\4(?=[\s)]|$)/gm, (all, before, _quote, _quoted, _bare, rest) => (/(^|[;&|\s])(ba|z)?sh(\s|$)/.test(before) ? all : before + rest));
+
+// Where a push that names no branch goes: the remote's own push setting, else push.default. "*" means the guard can't tell.
+function impliedRefs(at: string, branch: string, remote = ""): string[] {
+  const set = git(at, "config", "--get-regexp", String.raw`^remote\..*\.(push|mirror)$`).split("\n").filter((l) => l.startsWith(remote ? `remote.${remote}.` : "remote."));
+  const refs = set.map((l) => l.split(" ")).flatMap(([key, value]) => (key.endsWith(".push") ? [value] : value === "false" ? [] : ["*"]));
+  if (refs.length) return refs;
+  const mode = git(at, "config", "push.default");
+  if (mode === "matching") return ["*"];
+  return [/^(upstream|tracking)$/.test(mode) ? git(at, "config", `branch.${branch}.merge`) : branch];
+}
 
 function forGit(text: string, input: Input): Decision {
   const quiet = !asksForGit();
   if (!quiet && approved(input)) return null;
   let dir = input.cwd ?? process.cwd();
-  let switched = "";
+  const switched = new Map<string, string>(); // work tree -> the branch an earlier part of the command moved it to
   for (const p of text.split(/&&|\|\||;|\||\n|(?<!>)&(?!>)/).map((s) => s.trim().replace(/^(?:[({!]\s*|(?:then|do|else)\s+)+|\)+$/g, ""))) {
     const cd = /^cd\s/.test(p) && words(p)[1];
-    if (cd) {
-      dir = resolve(dir, cd.replace(/^~(?=\/|$)/, homedir()));
-      switched = "";
-    }
+    if (cd) dir = resolve(dir, cd.replace(/^~(?=\/|$)/, homedir()));
     const m = GIT.exec(p);
     if (!m) continue;
     const args = words(m[3]);
     const options = words(m[1]);
     const at = options.reduce((d, o, i) => (options[i - 1] === "-C" ? resolve(d, o) : d), dir);
-    const main = ["main", "master", git(at, "symbolic-ref", "--short", "refs/remotes/origin/HEAD").replace(/^origin\//, "")];
+    const tree = git(at, "rev-parse", "--show-toplevel") || at;
+    const main = ["main", "master", ...git(at, "remote").split("\n").concat("origin").map((r) => git(at, "symbolic-ref", `refs/remotes/${r}/HEAD`).replace(`refs/remotes/${r}/`, ""))];
     if (m[2] === "switch" || m[2] === "checkout") {
       // `checkout <name>` may name a file, so it counts only when it creates a branch or goes to main.
       const name = args.find((a) => !a.startsWith("-"));
-      if (name && (m[2] === "switch" || args.some((a) => /^-[bB]$/.test(a)) || main.includes(name))) switched = name;
+      if (name && (m[2] === "switch" || args.some((a) => /^-[bB]$/.test(a)) || main.includes(name))) switched.set(tree, name);
       continue;
     }
     if (!quiet) return { decision: "ask", reason: "Commits and pushes are yours to approve." };
-    const branch = switched || git(at, "symbolic-ref", "--short", "HEAD");
+    const branch = switched.get(tree) || git(at, "symbolic-ref", "--short", "HEAD");
     if (m[2] === "push" && args.some((a) => /^(--force|--mirror|--all|--branches|-\w*f|\+)/.test(a))) return { decision: "ask", reason: "This push can overwrite or reach more than the work branch." };
-    // shortcut: a push without a branch is taken to go to the branch of the same name; read `@{push}` if someone sets push.default to upstream or matching.
-    const refs = m[2] === "push" ? args.filter((a) => !a.startsWith("-")).slice(1) : [];
-    const targets = refs.length ? refs.map((r) => r.split(":").at(-1)!.replace(/^(refs\/)?heads\//, "").replace(/^(HEAD|@)$/, branch)) : [branch];
+    // A setting given in the command itself (`-c push.default=...`) isn't in the config the guard reads.
+    const inline = options.some((o) => /^(--config-env=)?(push|remote|branch)\./i.test(o));
+    const [remote, ...named] = args.filter((a, i) => !a.startsWith("-") && !/^(-o|--push-option)$/.test(args[i - 1]));
+    const refs = m[2] !== "push" ? [branch] : named.length ? named : inline ? ["*"] : impliedRefs(at, branch, remote);
+    const targets = refs.map((r) => (r.startsWith("+") ? "*" : r.split(":").at(-1)!.replace(/^(refs\/)?heads\//, "").replace(/^(HEAD|@)$/, branch)));
     if (targets.some((t) => !t || /[$`*{]/.test(t) || main.includes(t))) return { decision: "ask", reason: `This ${m[2]} goes to ${targets.filter(Boolean).join(", ") || "a branch the guard can't tell"}; only work branches go without asking.` };
   }
   return null;
@@ -113,7 +123,8 @@ function forGit(text: string, input: Input): Decision {
 
 function forCommand(cmd: string, input: Input): Decision {
   const text = commandText(cmd);
-  if (/\.devmind\/guard\.json/.test(text)) return { decision: "ask", reason: "guard.json decides when you are asked; changing it is yours to approve." };
+  // By name, not by path: the personal layer can live elsewhere (DEVMIND_HOME), and a `cd` hides the folder.
+  if (/(?<![\w.-])guard\.json\b/.test(text)) return { decision: "ask", reason: "guard.json decides when you are asked; changing it is yours to approve." };
   const g = forGit(text, input);
   if (g) return g;
   const parts = cmd.split(/&&|\|\||;|\|/).map((s) => s.trim());

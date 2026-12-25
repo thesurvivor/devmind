@@ -182,7 +182,7 @@ The hooks are small on purpose. They gate only what is costly to get wrong, beca
 | ending a reply with a broken memory graph | the agent is sent back once to fix it |
 | compacting the conversation | the summary skips what memory already holds and keeps what isn't written down yet |
 
-**Fewer questions.** If you already say yes to commits and pushes in the chat, turn off the second question: put `{ "askBeforeCommitAndPush": false }` in `~/.devmind/guard.json`. It holds for you in every project with this hook, and never for others who clone the repo. A commit on `main` (or the remote's default branch), a push to it, a force push and everything else in the table still ask. The rules that tell the agent to ask you in the chat don't change.
+**Fewer questions.** If you already say yes to commits and pushes in the chat, turn off the second question: put `{ "askBeforeCommitAndPush": false }` in `~/.devmind/guard.json`. It holds for you in every project with this hook, and never for others who clone the repo. A commit on `main` (or a remote's default branch), a push to it, a push whose target the hook can't tell, a force push and everything else in the table still ask. The rules that tell the agent to ask you in the chat don't change.
 
 ## Privacy
 
