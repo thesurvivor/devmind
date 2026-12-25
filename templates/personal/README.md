@@ -12,6 +12,7 @@ The part of devmind that is about you, not about a project. It lives on your mac
 | `tools/scan.mts` | counts candidate sightings and writes proposals (no dependencies) | — |
 | `tools/flag.mts` | Claude Code `UserPromptSubmit` hook: queues messages that look like a correction or a standing preference (English and Turkish cues, no model call) | — |
 | `flags.md` | that queue; the agent empties its project's lines at session end | hook, agent |
+| `guard.json` | optional: `{ "askBeforeCommitAndPush": false }` stops the guard hook from asking before a commit or push on a work branch | you |
 
 **Which layer?** Ask: is this about me, or about this project? About you: here. About the project: that project's `.devmind/`.
 
