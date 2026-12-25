@@ -35,7 +35,7 @@ A step runs after the one it names, or last if it names none. That file wins ove
 
 **Ask once.** The steps have questions of their own: the criteria, a missing test runner, missing packages. Look ahead: read the whole SKILL.md of every step that applies, then put all of it in one message, so the developer isn't stopped again halfway for something you could have seen now. Searching a skill for keywords is how its recommendation gets lost and you end up advising the opposite. Begin that message with the plan in one line ("Steps: test-first in `api` and `web`, then a11y-check for `web`"). Then stop and wait; test-first says what counts as a yes.
 
-**A question they left unanswered** is still open. Where the choice is easy to undo, go with your recommendation. Where it needs their consent, such as installing a package, go on without it. Either way, list it under "For you" as unanswered, and don't write it down as their decision, in the report or in `.devmind/`: a stored answer is never asked again.
+**A question they left unanswered** is still open. The criteria always need their yes: without it, ask again and wait, whatever else they answered. Once you have it, the other open questions don't hold the work. Where the choice is easy to undo, go with your recommendation. Where it needs their consent, such as installing a package, go on without it. Either way, list it under "For you" as unanswered, and don't write it down as their decision, in the report or in `.devmind/`: a stored answer is never asked again.
 
 ## 2. Run the steps
 
@@ -54,7 +54,7 @@ feature: <what was built>
 Steps: <step: result> · <step: result> · skipped: <step: why>
 <criteria → tests, per part>
 <findings fixed, exceptions made>
-By hand: <each check a step leaves to a person or a screenshot: result, or not done>
+By hand: <each check no tool makes, done from the code, a screenshot or by a person: result, or not done>
 For you: <unanswered questions, decisions, checks that need a person>
 Not checked: <what this run can't tell>
 ```

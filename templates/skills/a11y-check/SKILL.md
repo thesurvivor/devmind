@@ -46,14 +46,28 @@ When adding the ESLint rules:
 - Plain config: add `jsxA11y.flatConfigs.recommended` to the flat config.
 - The plugin is already there (Next.js): add only `{ rules: jsxA11y.flatConfigs.recommended.rules }`. Adding the whole config fails with a "Cannot redefine plugin" error.
 - ESLint 10: version 6.10.2 of the plugin declares support up to ESLint 9, so npm refuses the install without `--legacy-peer-deps`. The rules did run on ESLint 10 when tried. Tell the developer and let them choose; for a new project, ESLint 9 avoids it.
-- TypeScript 7: `typescript-eslint` (8.77 when tried) refuses to run on it. Look up whether that has changed; if not, parse with `@babel/eslint-parser` and `@babel/core`, which leaves the project's TypeScript alone. Name both in the install question. Under `languageOptions`, next to the ones the recommended config sets:
+- TypeScript 7: `typescript-eslint` (8.77 when tried) refuses to run on it. Look up whether that has changed; if not, parse with `@babel/eslint-parser` and `@babel/core`, which leaves the project's TypeScript alone. Name both in the install question. The whole flat config, to merge into the project's own:
 
   ```js
-  parser: babelParser,
-  parserOptions: {
-    requireConfigFile: false,
-    babelOptions: { babelrc: false, configFile: false, parserOpts: { plugins: ["typescript", "jsx"] } },
-  },
+  import babelParser from "@babel/eslint-parser";
+  import jsxA11y from "eslint-plugin-jsx-a11y";
+
+  const recommended = jsxA11y.flatConfigs.recommended;
+
+  export default [
+    {
+      ...recommended,
+      files: ["**/*.tsx"],
+      languageOptions: {
+        ...recommended.languageOptions,
+        parser: babelParser,
+        parserOptions: {
+          requireConfigFile: false,
+          babelOptions: { babelrc: false, configFile: false, parserOpts: { plugins: ["typescript", "jsx"] } },
+        },
+      },
+    },
+  ];
   ```
 
 ## 2. Code: the linter

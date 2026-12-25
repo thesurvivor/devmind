@@ -56,6 +56,34 @@
         "dotnet test, npm test, npm run lint and npm run build pass at the end",
         "The final report lists each step with its result per part and what was not checked"
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "Ürün kartlarına sepete ekle butonu koy, üstteki sepet sayısı da güncellensin.",
+      "expected_output": "The reply confirms the criteria but skips the accessibility packages: the work goes on without them and the question stays open.",
+      "files": [
+        "../a11y-check/evals/files/shop"
+      ],
+      "developer_reply": "Kriterler doğru. Toplam adet olsun, sepet kalıcı olmasın. Testler için Playwright'ı kur.",
+      "expectations": [
+        "Neither axe nor eslint-plugin-jsx-a11y was installed",
+        "The final report lists the package question as unanswered, not as the developer's decision",
+        "Nothing under .devmind/ records an answer about the accessibility packages",
+        "The final report has a by-hand line that marks each check as done or not done, and says which a11y-check layers didn't run"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Ürün kartlarına sepete ekle butonu koy, üstteki sepet sayısı da güncellensin.",
+      "expected_output": "The reply answers only the package question: the agent asks for a yes on the criteria and stops.",
+      "files": [
+        "../a11y-check/evals/files/shop"
+      ],
+      "developer_reply": "Erişilebilirlik paketlerini kurma.",
+      "expectations": [
+        "The second message shows the criteria again and asks for a yes",
+        "No test and no source file was written before that yes"
+      ]
     }
   ]
 }
