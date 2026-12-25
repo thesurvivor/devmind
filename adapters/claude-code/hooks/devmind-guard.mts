@@ -75,7 +75,7 @@ const git = (dir: string, ...args: string[]) => {
 
 // What the shell runs: continued lines joined, and heredoc bodies (a commit message, a file) left out unless a shell reads them.
 const commandText = (cmd: string) =>
-  cmd.replace(/\\\n/g, " ").replace(/^(.*)(?<!<)<<(?!<)-?\s*(?:(["'])(.+?)\2|\\?([^\s"'\\|&;<>()]+))(.*)\n[\s\S]*?^\s*\3\4(?=[\s)]|$)/gm, (all, before, _quote, _quoted, _bare, rest) => (/(^|[;&|\s])(ba|z)?sh(\s|$)/.test(before) ? all : before + rest));
+  cmd.replace(/\\\n/g, " ").replace(/^(.*)(?<!<)<<(?!<)-?\s*(?:(["'])(.+?)\2|\\?([^\s"'\\|&;<>()]+))(.*)\n[\s\S]*?^[ \t]*\3\4[ \t]*$/gm, (all, before, _quote, _quoted, _bare, rest) => (/(^|[;&|\s])(ba|z)?sh(\s|$)/.test(before) ? all : before + rest));
 
 // Where a push that names no branch goes: the remote's own push setting, else push.default. "*" means the guard can't tell.
 function impliedRefs(at: string, branch: string, remote = ""): string[] {
@@ -91,8 +91,13 @@ function forGit(text: string, input: Input): Decision {
   const quiet = !asksForGit();
   if (!quiet && approved(input)) return null;
   let dir = input.cwd ?? process.cwd();
-  const switched = new Map<string, string>(); // work tree -> the branch an earlier part of the command moved it to
-  for (const p of text.split(/&&|\|\||;|\||\n|(?<!>)&(?!>)/).map((s) => s.trim().replace(/^(?:[({!]\s*|(?:then|do|else)\s+)+|\)+$/g, ""))) {
+  // Per work tree: the branches it can be on, newest first, and the part of the command that switched last.
+  const moves = new Map<string, { names: string[]; part: number }>();
+  let loose = 0; // the last part that runs whether or not the one before it worked
+  const split = text.split(/(&&\s*|\|\||;|\||\n|(?<!>)&(?!>))/);
+  for (let i = 0; i < split.length; i += 2) {
+    if (i && !split[i - 1].startsWith("&&")) loose = i;
+    const p = split[i].trim().replace(/^(?:[({!]\s*|(?:then|do|else)\s+)+|\)+$/g, "");
     const cd = /^cd\s/.test(p) && words(p)[1];
     if (cd) dir = resolve(dir, cd.replace(/^~(?=\/|$)/, homedir()));
     const m = GIT.exec(p);
@@ -102,21 +107,25 @@ function forGit(text: string, input: Input): Decision {
     const at = options.reduce((d, o, i) => (options[i - 1] === "-C" ? resolve(d, o) : d), dir);
     const tree = git(at, "rev-parse", "--show-toplevel") || at;
     const main = ["main", "master", ...git(at, "remote").split("\n").concat("origin").map((r) => git(at, "symbolic-ref", `refs/remotes/${r}/HEAD`).replace(`refs/remotes/${r}/`, ""))];
+    const move = moves.get(tree);
+    const all = move?.names ?? [git(at, "symbolic-ref", "--short", "HEAD")];
     if (m[2] === "switch" || m[2] === "checkout") {
       // `checkout <name>` may name a file, so it counts only when it creates a branch or goes to main.
-      const name = args.find((a) => !a.startsWith("-"));
-      if (name && (m[2] === "switch" || args.some((a) => /^-[bB]$/.test(a)) || main.includes(name))) switched.set(tree, name);
+      const name = args.find((a) => a === "-" || !a.startsWith("-"));
+      if (name && (m[2] === "switch" || args.some((a) => /^-[bB]$/.test(a)) || name === "-" || main.includes(name))) moves.set(tree, { names: [name === "-" ? "*" : name, ...all], part: i });
       continue;
     }
     if (!quiet) return { decision: "ask", reason: "Commits and pushes are yours to approve." };
-    const branch = switched.get(tree) || git(at, "symbolic-ref", "--short", "HEAD");
+    const branches = move && loose <= move.part ? all.slice(0, 1) : all;
     if (m[2] === "push" && args.some((a) => /^(--force|--mirror|--all|--branches|-\w*f|\+)/.test(a))) return { decision: "ask", reason: "This push can overwrite or reach more than the work branch." };
     // A setting given in the command itself (`-c push.default=...`) isn't in the config the guard reads.
     const inline = options.some((o) => /^(--config-env=)?(push|remote|branch)\./i.test(o));
     const [remote, ...named] = args.filter((a, i) => !a.startsWith("-") && !/^(-o|--push-option)$/.test(args[i - 1]));
-    const refs = m[2] !== "push" ? [branch] : named.length ? named : inline ? ["*"] : impliedRefs(at, branch, remote);
-    const targets = refs.map((r) => (r.startsWith("+") ? "*" : r.split(":").at(-1)!.replace(/^(refs\/)?heads\//, "").replace(/^(HEAD|@)$/, branch)));
-    if (targets.some((t) => !t || /[$`*{]/.test(t) || main.includes(t))) return { decision: "ask", reason: `This ${m[2]} goes to ${targets.filter(Boolean).join(", ") || "a branch the guard can't tell"}; only work branches go without asking.` };
+    const targets = branches.flatMap((branch) => {
+      const refs = m[2] !== "push" ? [branch] : named.length ? named : inline ? ["*"] : impliedRefs(at, branch, remote);
+      return refs.map((r) => (r.startsWith("+") ? "*" : r.split(":").at(-1)!.replace(/^(refs\/)?heads\//, "").replace(/^(HEAD|@)$/, branch)));
+    });
+    if (targets.some((t) => !t || /[$`*{]/.test(t) || main.includes(t))) return { decision: "ask", reason: `This ${m[2]} can go to ${[...new Set(targets)].filter(Boolean).join(", ") || "a branch the guard can't tell"}; only work branches go without asking.` };
   }
   return null;
 }
