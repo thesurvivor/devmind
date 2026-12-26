@@ -1,6 +1,6 @@
 # Make the repo public and get Inkspect's open source support
 
-Status: public since 2026-12-26, files in `main` (devmind#18); Inkspect approved it the same day (first sponsored review on devmind#20); README in devmind#20 · opened 2026-12-26 · session 2026-12-21-skills-and-workflows
+Status: public since 2026-12-26, files in `main` (devmind#18); Inkspect approved it the same day (first sponsored review on devmind#20); README merged with devmind#20 · opened 2026-12-26 · session 2026-12-21-skills-and-workflows
 
 ## What Inkspect asks (https://inkspect.ai/github-action and /for-open-source, read 2026-12-26)
 
@@ -20,6 +20,6 @@ Status: public since 2026-12-26, files in `main` (devmind#18); Inkspect approved
 
 ## Open
 
-- A request sent before the approval isn't picked up by itself (devmind#17, devmind#19): it needs a new run or push.
+- A request sent before the approval isn't picked up by itself (devmind#17, devmind#19): a rerun of the workflow did nothing, a push did (an empty commit on devmind#19).
 - The new install step for skills hasn't been run end to end.
 - The Inkspect GitHub App can keep reviewing on credits next to the sponsored reviews; Haluk can turn that off in the panel.
