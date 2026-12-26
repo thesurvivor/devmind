@@ -233,6 +233,30 @@ test("a branch switch counts only when the command can't go on without it", () =
   for (const c of ["git switch -c feat/y && git commit -m x", "git switch -c feat/y &&\n  git add . && git commit -m x", "npm test; git switch -c feat/y && git push", "git switch -c feat/y && git commit -m x && git push || (echo failed)"]) assert.equal(ask(c), null, c);
 });
 
+test("the guard reads past if, while and until", () => {
+  const { ask, git } = guarded(OFF);
+  for (const c of ["if git push origin main; then echo ok; fi", "if ! git push origin main; then echo no; fi", "until git push origin main; do sleep 1; done", "while git push origin main; do :; done",
+    "if false; then :; elif git push origin main; then :; fi", "if git switch main; then git commit -m x; fi"]) assert.equal(ask(c), "ask", c);
+  for (const c of ["if git push; then echo ok; fi", "until git push origin feat/x; do sleep 1; done"]) assert.equal(ask(c), null, c);
+  git("switch", "-q", "-C", "main");
+  assert.equal(ask("if git switch -c feat/y && git commit -m x; then echo ok; fi"), null);
+  assert.equal(ask("if ! git switch gone && git commit -m x; then echo ok; fi"), "ask");
+  assert.equal(guarded().ask("if git commit -m x; then echo ok; fi"), "ask", "without the setting");
+});
+
+test("a commit or push that points git at another repo asks", () => {
+  const { ask, git } = guarded(OFF);
+  for (const o of ["--git-dir=../two/.git", "--git-dir ../two/.git", '--git-dir "../two/.git"', "--work-tree=../two", "--work-tree ../two", "--no-pager --git-dir=../two/.git"])
+    for (const c of ["commit -m x", "push"]) assert.equal(ask(`git ${o} ${c}`), "ask", `${o} ${c}`);
+  assert.equal(ask("GIT_DIR=../two/.git git commit -m x"), "ask");
+  assert.equal(ask("GIT_WORK_TREE=../two git commit -m x"), "ask");
+  assert.equal(ask("git --git-dir=.git switch main && git commit -m x"), "ask", "the switch can be in this repo");
+  for (const c of ["git --git-dir=../two/.git log", "git commit -m 'Explain --git-dir'", "git commit -m 'Set GIT_DIR=x'"]) assert.equal(ask(c), null, c);
+  git("switch", "-q", "-C", "main");
+  assert.equal(ask("git --git-dir=../two/.git switch -c feat/y && git commit -m x"), "ask", "the switch was in the other repo");
+  assert.equal(guarded().ask("git --git-dir ../two/.git commit -m x"), "ask", "without the setting");
+});
+
 test("a shell command that names the setting's file asks", () => {
   const { ask, root } = guarded(OFF);
   for (const f of ["~/.devmind/guard.json", join(root, "personal/guard.json"), '"$DEVMIND_HOME/guard.json"']) assert.equal(ask(`echo '{}' > ${f}`), "ask", f);

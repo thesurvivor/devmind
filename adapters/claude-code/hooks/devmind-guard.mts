@@ -63,7 +63,8 @@ function asksForGit(): boolean {
 }
 
 const WORD = String.raw`(?:"[^"]*"|'[^']*'|\S+)`;
-const GIT = new RegExp(String.raw`^(?:\w+=${WORD}?\s+)*git((?:\s+(?:-[Cc]\s+${WORD}|--[\w-]+(?:=${WORD})?))*)\s+(commit|push|switch|checkout)\b(.*)$`);
+const GIT = new RegExp(String.raw`^(?:\w+=${WORD}?\s+)*git((?:\s+(?:(?:-[Cc]|--git-dir|--work-tree)\s+${WORD}|--[\w-]+(?:=${WORD})?))*)\s+(commit|push|switch|checkout)\b(.*)$`);
+const LEAD = /^(?:[({!]\s*|(?:if|elif|while|until|then|do|else)\s+)+/; // what can stand before a command
 const words = (s: string) => (s.replace(/\d*[<>]+&?\s*\S+/g, " ").match(new RegExp(WORD, "g")) ?? []).map((w) => w.replace(/^(["'])(.*)\1$/, "$2"));
 const git = (dir: string, ...args: string[]) => {
   try {
@@ -98,8 +99,9 @@ function forGit(text: string, input: Input): Decision {
   const split = text.split(/(&&\s*|\|\||;|\||\n|(?<!>)&(?!>))/);
   for (let i = 0; i < split.length; i += 2) {
     if (i && !split[i - 1].startsWith("&&")) loose = i;
-    if (split[i - 1] === "||" || /^(?:(?:if|while|until|then|do|else)\s+)*[({!]/.test(split[i].trim())) plain = false;
-    const p = split[i].trim().replace(/^(?:[({!]\s*|(?:then|do|else)\s+)+|\)+$/g, "");
+    const lead = LEAD.exec(split[i].trim())?.[0] ?? "";
+    if (split[i - 1] === "||" || /[({!]/.test(lead)) plain = false;
+    const p = split[i].trim().slice(lead.length).replace(/\)+$/, "");
     const cd = /^cd\s/.test(p) && words(p)[1];
     if (cd) dir = resolve(dir, cd.replace(/^~(?=\/|$)/, homedir()));
     const m = GIT.exec(p);
@@ -109,15 +111,22 @@ function forGit(text: string, input: Input): Decision {
     const at = options.reduce((d, o, i) => (options[i - 1] === "-C" ? resolve(d, o) : d), dir);
     const tree = git(at, "rev-parse", "--show-toplevel") || at;
     const main = ["main", "master", ...git(at, "remote").split("\n").concat("origin").map((r) => git(at, "symbolic-ref", `refs/remotes/${r}/HEAD`).replace(`refs/remotes/${r}/`, ""))];
+    // Pointed at another repo, or this one by another name: its branch can't be read from here.
+    const elsewhere = /(?:--git-dir|--work-tree|\bGIT_DIR=|\bGIT_WORK_TREE=)/.test(p.slice(0, p.length - m[3].length));
     const move = moves.get(tree);
     const all = move?.names ?? [git(at, "symbolic-ref", "--short", "HEAD")];
     if (m[2] === "switch" || m[2] === "checkout") {
+      if (elsewhere) {
+        moves.set(tree, { names: ["*", ...all], part: i });
+        continue;
+      }
       // `checkout <name>` may name a file, so it counts only when it creates a branch or goes to main.
       const name = args.find((a) => a === "-" || !a.startsWith("-"));
       if (name && (m[2] === "switch" || args.some((a) => /^-[bB]$/.test(a)) || name === "-" || main.includes(name))) moves.set(tree, { names: [name === "-" ? "*" : name, ...all], part: i });
       continue;
     }
     if (!quiet) return { decision: "ask", reason: "Commits and pushes are yours to approve." };
+    if (elsewhere) return { decision: "ask", reason: `This ${m[2]} names its own repo, so the guard can't tell its branch.` };
     const branches = plain && move && loose <= move.part ? all.slice(0, 1) : all;
     if (m[2] === "push" && args.some((a) => /^(--force|--mirror|--all|--branches|-\w*f|\+)/.test(a))) return { decision: "ask", reason: "This push can overwrite or reach more than the work branch." };
     // A setting given in the command itself (`-c push.default=...`) isn't in the config the guard reads.
