@@ -1,6 +1,6 @@
 # Make the repo public and get Inkspect's open source support
 
-Status: asked for by Haluk 2026-12-26, open: when to go public · opened 2026-12-26 · session 2026-12-21-skills-and-workflows
+Status: public since 2026-12-26, files in `main` (devmind#18); open: Inkspect's approval, the README · opened 2026-12-26 · session 2026-12-21-skills-and-workflows
 
 ## What Inkspect asks (https://inkspect.ai/github-action and /for-open-source, read 2026-12-26)
 
@@ -9,7 +9,7 @@ Status: asked for by Haluk 2026-12-26, open: when to go public · opened 2026-12
 - Their team approves the repo after the first request; a review starts once CI passes. No time or quota is given.
 - Second way: apply for free credits in the Inkspect panel, also approved by hand.
 
-## Prepared on `chore/open-source`
+## Added (devmind#18)
 
 - `ci.yml` (tests on Node 22.18.0 and 26, and the memory check), `inkspect.yml` as in their guide, the badge.
 - `npm test` failed on Node 22.18, the oldest version `package.json` allows: that version doesn't take a folder. It takes the glob it has now.
@@ -20,5 +20,5 @@ Status: asked for by Haluk 2026-12-26, open: when to go public · opened 2026-12
 
 ## Open
 
-- Rework the README before or after going public (Haluk wanted it before).
+- Rework the README with Haluk; put after going public because the credits had run out.
 - The Inkspect GitHub App can keep reviewing on credits next to the sponsored reviews; Haluk can turn that off in the panel.

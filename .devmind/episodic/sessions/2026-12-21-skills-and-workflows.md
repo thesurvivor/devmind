@@ -138,3 +138,6 @@ Sessions 2026-12-18 to 2026-12-21 in one conversation.
 - Installing: `$B:templates` is a modifier in zsh, so the redirect emptied two installed skills for a moment; rewritten from the branch and compared. [own]
 - Inkspect round 1 on devmind#17: 2 P2, 2 P3, all reproduced, not fixed yet. An `after` rule holds only until its skill ran once in the session; a missing plugin skill locks edits; "skip" fails for a skill with a dot in its name; a folder starting with two dots is not seen. [P-14] [pattern C-8]
 - Haluk wants the repo public to use Inkspect's open source support; prepared on `chore/open-source`, not pushed. [P-7]
+- Haluk said "Hepsini onaylıyorum": repo public now with the README later, devmind#18 merged once CI passed without waiting for Inkspect, then the fixes on devmind#17 and the guard PR. Merged devmind#18 (squash `fc772df`) and cleaned up the branch; Inkspect answered that the credits are used up. [P-7] [P-12] [P-13]
+- While making the repo public the agent also turned on Dependabot alerts, which nobody had asked for; turned off again at once. [own]
+- Fixed the four findings of devmind#17 test first, and a fifth found in real transcripts: a typed `/skill` that is stored with an origin didn't count. [AD-2] [skill test-first] [P-14]

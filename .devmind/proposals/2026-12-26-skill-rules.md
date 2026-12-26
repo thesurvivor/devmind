@@ -8,10 +8,10 @@ A rule line gets `uses: <skill>` and, when it should hold work, `gate: before` (
 
 1. A rule with `uses:`, personal or project, reaches the agent with every message, with the skill's name. Without such a rule nothing changes.
 2. `gate: before`: editing a matching file is refused until the skill ran in this session; the refusal names the rule and the skill.
-3. `gate: after`: when a matching file changed and the skill hasn't run since the first such change, the agent is sent back once.
+3. `gate: after`: when a matching file changed in a reply and the skill hasn't run since the first such change in it, the agent is sent back once. A reply the developer interrupted goes on in the next one. (Per reply since the review of devmind#17; Haluk agreed.)
 4. Files on the skill's exception list are free, with the project's own list in `.devmind/<skill>.md`.
 5. "skip <skill>" in the developer's own message opens the gate for the session; the same words from the agent, a file or a tool don't.
-6. A skill that isn't installed, a broken rule or an unreadable transcript never locks the work; the agent is told what is wrong.
+6. A skill that isn't installed, a gate on a plugin's skill, a broken rule or an unreadable transcript never locks the work; the agent is told what is wrong.
 
 ## Decided questions (each as suggested)
 
