@@ -120,12 +120,12 @@ function forGit(text: string, input: Input): Decision {
     const args = words(rest);
     const options = words(given);
     // Pointed at another repo, or this one by another name: its branch can't be read from here.
-    const elsewhere = /\bGIT_(DIR|WORK_TREE)=/.test(env) || options.some((o, i) => /^--(git-dir|work-tree)(=|$)/.test(o) && !/^-[Cc]$/.test(options[i - 1]));
+    const elsewhere = [...env.matchAll(new RegExp(String.raw`(\w+)=${WORD}?`, "g"))].some(([, name]) => /^GIT_(DIR|WORK_TREE)$/.test(name)) || options.some((o, i) => /^--(git-dir|work-tree)(=|$)/.test(o) && !/^-[Cc]$/.test(options[i - 1]));
     if (elsewhere && !moving) return { decision: "ask", reason: `This ${sub} names its own repo, so the guard can't tell its branch.` };
     if (sub === "push" && args.some((a) => /^(--force|--mirror|--all|--branches|-\w*f|\+)/.test(a))) return { decision: "ask", reason: "This push can overwrite or reach more than the work branch." };
     const places = here.map((d) => {
       const at = options.reduce((d, o, i) => (options[i - 1] === "-C" ? resolve(d, o) : d), d);
-      return { at, tree: git(at, "rev-parse", "--show-toplevel") };
+      return { at, tree: git(at, "rev-parse", "--show-toplevel") || git(at, "rev-parse", "--absolute-git-dir") }; // the second for a bare repo
     });
     // Git does nothing in a folder that exists and is no repo, so it only counts when there is no other.
     const repos = places.filter(({ at, tree }) => tree || !existsSync(at));
