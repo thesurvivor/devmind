@@ -63,7 +63,9 @@ function asksForGit(): boolean {
 }
 
 const WORD = String.raw`(?:"[^"]*"|'[^']*'|\S+)`;
-const GIT = new RegExp(String.raw`^((?:\w+=${WORD}?\s+)*)git((?:\s+(?:(?:-[Cc]|--git-dir|--work-tree)\s+${WORD}|--[\w-]+(?:=${WORD})?))*)\s+(commit|push|switch|checkout)\b(.*)$`);
+// What can stand between the start of a command and `git`: values set for it, and commands that run another one.
+const BEFORE = String.raw`(?:\w+=${WORD}?\s+|(?:env|sudo|time|command|nohup|exec)\s+(?:-[ug]\s+\S+\s+|-(?![ug]\s)\S+\s+)*)*`;
+const GIT = new RegExp(String.raw`^(${BEFORE})git((?:\s+(?:(?:-[Cc]|--git-dir|--work-tree)\s+${WORD}|--[\w-]+(?:=${WORD})?))*)\s+(commit|push|switch|checkout)\b(.*)$`);
 const LEAD = /^(?:[({!]\s*|(?:if|elif|while|until|then|do|else)\s+)+/; // what can stand before a command
 const words = (s: string) => (s.replace(/\d*[<>]+&?\s*\S+/g, " ").match(new RegExp(WORD, "g")) ?? []).map((w) => w.replace(/^(["'])(.*)\1$/, "$2"));
 const git = (dir: string, ...args: string[]) => {
@@ -77,6 +79,32 @@ const git = (dir: string, ...args: string[]) => {
 // What the shell runs: continued lines joined, and heredoc bodies (a commit message, a file) left out unless a shell reads them.
 const commandText = (cmd: string) =>
   cmd.replace(/\\\n/g, " ").replace(/^(.*)(?<!<)<<(?!<)-?\s*(?:(["'])(.+?)\2|\\?([^\s"'\\|&;<>()]+))(.*)\n[\s\S]*?^\t*\3\4$/gm, (all, before, _quote, _quoted, _bare, rest) => (/(^|[;&|\s])(ba|z)?sh(\s|$)/.test(before) ? all : before + rest));
+
+// A value set before a command can hold spaces, `;` or `&&` and hide what follows, so it becomes `x`. One that runs a
+// commit or push itself is opened up too, wherever it stands. Quoted text is matched first, so a `A=b` inside a message
+// is left alone, and so is an argument or folder with that name.
+const RUNS = String.raw`\$\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|` + "`[^`]*`";
+const QUOTED = String.raw`"(?:\\[\s\S]|${RUNS}|\$(?!\()|[^"\\$` + "`" + String.raw`])*"|'[^']*'|\\[\s\S]`;
+const VALUES = new RegExp(String.raw`${QUOTED}|(?<![^\s;&|(])(\w+=)((?:${QUOTED}|${RUNS}|\$\{[^}]*\}|[^\s"'\\;&|()<>` + "`])+)", "g");
+// Only words that can stand before a value: nothing, a shell keyword, `export`, or a command that runs another one.
+const LEADS = /^\s*(?:(?:[{!]|if|elif|while|until|then|do|else|export|local|declare|readonly)\s+|(?:env|sudo|time|command|nohup|exec)\s+(?:-[ug]\s+\S+\s+|-(?![ug]\s)\S+\s+)*)*$/;
+const opened = (value: string): string =>
+  (value.match(new RegExp(RUNS, "g")) ?? []).map((run) => (run[0] === "`" ? run.slice(1, -1).replace(/\\(["`\\$])/g, "$1") : run.slice(2, -1))).map((body) => `\n(${plainValues(body)})\n${opened(body)}`).join("");
+const plainValues = (text: string): string => {
+  let end = 0;
+  let first = true; // whether a command can still start where the last match ended
+  return text.replace(VALUES, (all, name, value, at) => {
+    const parts = text.slice(end, at).split(/[;&|\n(]/);
+    first = (first || parts.length > 1) && LEADS.test(parts.at(-1)!);
+    end = at + all.length;
+    if (!name) {
+      first = false;
+      return all;
+    }
+    const runs = /\bgit\b[\s\S]*\b(commit|push)\b/.test(value) ? opened(value) : "";
+    return runs + (first ? `${name}x` : all);
+  });
+};
 
 // Where a push that names no branch goes: the remote's own push setting, else push.default. "*" means the guard can't tell.
 function impliedRefs(at: string, branch: string, remote = ""): string[] {
@@ -99,7 +127,7 @@ function forGit(text: string, input: Input): Decision {
   let dirs = { now: [input.cwd ?? process.cwd()], before: [] as string[], part: 0 };
   // Per work tree: the branches it can be on, newest first, the part that switched last, and where that ran from.
   const moves = new Map<string, { names: string[]; part: number; from: string }>();
-  const split = text.split(/(&&\s*|\|\||;|\||\n|(?<!>)&(?!>))/);
+  const split = plainValues(text).split(/(&&\s*|\|\||;|\||\n|(?<!>)&(?!>))/);
   for (let i = 0; i < split.length; i += 2) {
     if (i && !split[i - 1].startsWith("&&")) loose = i;
     const lead = LEAD.exec(split[i].trim())?.[0] ?? "";
