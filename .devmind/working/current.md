@@ -30,6 +30,6 @@ Long-term ones are in `semantic/decisions.md`; read them before changing skills,
 
 ## Next step
 
-1. Open pull requests: devmind#17 (skill rules), devmind#19 (guard, hidden pushes); approved to merge once a review has no P1 or P2. After devmind#17, copy `skill-rules.mts` to `~/.devmind/tools/`. Inkspect reviews them for free as open source, without credits: `proposals/2026-12-26-open-source.md`.
+1. Merge devmind#17 (skill rules) if it is still open, then copy `skill-rules.mts` to `~/.devmind/tools/`. Inkspect reviews pull requests for free as open source: `proposals/2026-12-26-open-source.md`.
 2. Try the README's install prompt end to end in an empty project, the skills step above all.
 3. Workflow permissions with the merge gate (`proposals/2026-12-26-hands-off-workflows.md`, part 2), then Codex.
