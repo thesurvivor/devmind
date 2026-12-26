@@ -218,6 +218,24 @@ test("the branch is the one of the directory the command runs in", () => {
   assert.equal(ask('cd "$A" && git switch -c feat/y && cd "$B" && git commit -m x'), "ask", "two folders the guard can't read");
 });
 
+test("a folder or argument that looks like a value keeps its name", () => {
+  const { ask, root } = guarded(OFF); // the root is on feat/x
+  for (const [dir, branch] of [["p=work", "feat/y"], ["p=x", "main"], ["q=main", "main"], ["q=x", "feat/y"]]) assert.equal(spawnSync("git", ["init", "-q", "-b", branch, join(root, dir)]).status, 0);
+  for (const c of ["git -C p=work commit -m x", "cd p=work && git commit -m x", "A=b git -C p=work commit -m x", 'echo "a" && git -C p=work commit -m x']) assert.equal(ask(c), null, c);
+  for (const c of ["git -C q=main commit -m x", "cd q=main && git commit -m x", "env A=b git -C q=main commit -m x"]) assert.equal(ask(c), "ask", c);
+});
+
+test("quotes inside a value that runs git keep an argument together", () => {
+  const { ask, root } = guarded(OFF);
+  for (const [dir, branch] of [["two words", "main"], ["work (new)", "feat/y"]]) assert.equal(spawnSync("git", ["init", "-q", "-b", branch, join(root, dir)]).status, 0);
+  for (const c of ['OUT=$(git -C "two words" commit -m x)', `OUT="$(git -C 'two words' commit -m x 2>&1)"`, 'OUT=`git -C "two words" commit -m x`', 'OUT="`git -C \\"two words\\" commit -m x`"',
+    'OUT="a $(git -C "two words" push) b"', 'OUT=$(GH_TOKEN=$(gh auth token) git push origin main)', 'OUT=$(echo $(git -C "two words" push))', 'OUT=$(git status) && B=$(git -C "two words" push)', "OUT=$(git commit -m x) git push origin main"]) {
+    assert.equal(ask(c), "ask", c);
+    assert.equal(guarded().ask(c), "ask", `without the setting: ${c}`);
+  }
+  for (const c of ['OUT=$(git -C "work (new)" commit -m x)', 'OUT=$(git commit -m "push to main")', 'OUT="$(git push origin "feat/x" 2>&1)"']) assert.equal(ask(c), null, c);
+});
+
 test("a branch switch counts only when the command can't go on without it", () => {
   const { ask, git } = guarded(OFF);
   const unsure = ["git switch gone; git commit -m x", "git switch gone; cd .devmind; git commit -m x", "git switch gone\ngit commit -m x", "git switch gone || git commit -m x", "git switch gone | tail -1 && git commit -m x",

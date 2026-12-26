@@ -81,16 +81,30 @@ const commandText = (cmd: string) =>
   cmd.replace(/\\\n/g, " ").replace(/^(.*)(?<!<)<<(?!<)-?\s*(?:(["'])(.+?)\2|\\?([^\s"'\\|&;<>()]+))(.*)\n[\s\S]*?^\t*\3\4$/gm, (all, before, _quote, _quoted, _bare, rest) => (/(^|[;&|\s])(ba|z)?sh(\s|$)/.test(before) ? all : before + rest));
 
 // A value set before a command can hold spaces, `;` or `&&` and hide what follows, so it becomes `x`. One that runs a
-// commit or push itself is opened up instead. Quoted text is matched first, so a `A=b` inside a message is left alone.
+// commit or push itself is opened up too, wherever it stands. Quoted text is matched first, so a `A=b` inside a message
+// is left alone, and so is an argument or folder with that name.
 const RUNS = String.raw`\$\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|` + "`[^`]*`";
 const QUOTED = String.raw`"(?:\\[\s\S]|${RUNS}|\$(?!\()|[^"\\$` + "`" + String.raw`])*"|'[^']*'|\\[\s\S]`;
 const VALUES = new RegExp(String.raw`${QUOTED}|(?<![^\s;&|(])(\w+=)((?:${QUOTED}|${RUNS}|\$\{[^}]*\}|[^\s"'\\;&|()<>` + "`])+)", "g");
-const plainValues = (text: string) =>
-  text.replace(VALUES, (all, name, value) => {
-    if (!name) return all;
-    if (!/\bgit\b[\s\S]*\b(commit|push)\b/.test(value)) return `${name}x`;
-    return /\$\(|`/.test(value) ? name + value.replace(/\$\(/g, "\n(").replace(/`/g, "\n").replace(/["')]/g, " ") : all;
+// Only words that can stand before a value: nothing, a shell keyword, `export`, or a command that runs another one.
+const LEADS = /^\s*(?:(?:[{!]|if|elif|while|until|then|do|else|export|local|declare|readonly)\s+|(?:env|sudo|time|command|nohup|exec)\s+(?:-[ug]\s+\S+\s+|-(?![ug]\s)\S+\s+)*)*$/;
+const opened = (value: string): string =>
+  (value.match(new RegExp(RUNS, "g")) ?? []).map((run) => (run[0] === "`" ? run.slice(1, -1).replace(/\\(["`\\$])/g, "$1") : run.slice(2, -1))).map((body) => `\n(${plainValues(body)})\n${opened(body)}`).join("");
+const plainValues = (text: string): string => {
+  let end = 0;
+  let first = true; // whether a command can still start where the last match ended
+  return text.replace(VALUES, (all, name, value, at) => {
+    const parts = text.slice(end, at).split(/[;&|\n(]/);
+    first = (first || parts.length > 1) && LEADS.test(parts.at(-1)!);
+    end = at + all.length;
+    if (!name) {
+      first = false;
+      return all;
+    }
+    const runs = /\bgit\b[\s\S]*\b(commit|push)\b/.test(value) ? opened(value) : "";
+    return runs + (first ? `${name}x` : all);
   });
+};
 
 // Where a push that names no branch goes: the remote's own push setting, else push.default. "*" means the guard can't tell.
 function impliedRefs(at: string, branch: string, remote = ""): string[] {
