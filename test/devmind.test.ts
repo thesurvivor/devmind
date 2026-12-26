@@ -261,6 +261,21 @@ test("the guard reads past if, while and until", () => {
   assert.equal(guarded().ask("if git commit -m x; then echo ok; fi"), "ask", "without the setting");
 });
 
+test("the guard reads past a value with spaces in it and past env, sudo, time and command", () => {
+  const { ask, git } = guarded(OFF);
+  const before = ["GH_TOKEN=$(gh auth token) ", 'GH_TOKEN="$(gh auth token --user "$U")" ', "GH_TOKEN=`gh auth token` ", 'NOTE=a" b" ', "D=a\\ b ", 'NOTE="a; b" ', 'NOTE="a \\" b" ', "D=${X:-a b} ", "A=$(a | b) B=$(c && d) ",
+    "env A=b ", "env -i A=b ", "env -u GH_TOKEN ", "sudo ", "sudo -u me ", "time ", "time -p ", "command ", "A=$(gh auth token) time env B=c "];
+  const silent = before.filter((b) => ask(`${b}git push origin main`) !== "ask");
+  assert.deepEqual(silent, []);
+  for (const b of before) assert.equal(ask(`${b}git push origin feat/x`), null, `work branch: ${b}`);
+  for (const c of ["OUT=$(git push origin main 2>&1)", 'OUT="$(git push origin main)"', "OUT=`git push origin main`", "if OUT=$(git push origin main); then :; fi", 'git commit -m "set A=b" && git push origin main && echo "done"',
+    "env GIT_DIR=../two/.git git commit -m x", "GIT_DIR=$(ls -d ../two/.git) git commit -m x"]) assert.equal(ask(c), "ask", c);
+  for (const c of ["OUT=$(git push origin feat/x 2>&1)", 'NOTE="git push origin main" npm test', "SHA=$(git rev-parse HEAD) && git push", 'git commit -m "time git push origin main"', "command -v git", "time npm test"]) assert.equal(ask(c), null, c);
+  git("switch", "-q", "-C", "main");
+  assert.equal(ask("GIT_AUTHOR_DATE=$(date -r notes.md) git commit -m x"), "ask", "on main");
+  assert.equal(guarded().ask("GH_TOKEN=$(gh auth token) git push"), "ask", "without the setting");
+});
+
 test("a commit or push that points git at another repo asks", () => {
   const { ask, git, root } = guarded(OFF);
   for (const o of ["--git-dir=../two/.git", "--git-dir ../two/.git", '--git-dir "../two/.git"', "--work-tree=../two", "--work-tree ../two", "--no-pager --git-dir=../two/.git"])
