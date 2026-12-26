@@ -2,10 +2,12 @@
 
 [![code review · Inkspect](https://inkspect.ai/brand/code-review-inkspect.svg)](https://inkspect.ai/)
 
-**Memory for coding agents that learns how you work, in plain markdown.**
-One layer is about you and follows you into every project. One layer is about each project and lives in its repo. The agent proposes what to remember; you approve.
+**Memory and skills for coding agents that learn how you work, in plain markdown.**
+Your habits become rules the agent follows in every project. Each project remembers what it decided and learned. Work you repeat becomes a skill the agent runs the same way every time. The agent proposes; you approve.
 
-Works with Claude Code (full support: imports and guard hooks) and with any agent that reads `AGENTS.md`, such as Codex.
+Works with Claude Code (full support, with hooks) and with any agent that reads `AGENTS.md`, such as Codex.
+
+**[Install it with one prompt](#install)** · [Skills](#skills) · [Day to day](#day-to-day) · [Guards](#guards-claude-code) · [FAQ](#faq)
 
 ---
 
@@ -16,6 +18,7 @@ Coding agents start every session from zero.
 - **You repeat yourself.** "Answer in German." "Don't commit." "Ask before adding a dependency." You said it last week, in another repo.
 - **Projects forget.** Why did we pick SQLite? What broke the last time someone touched the auth flow? The answer is in a chat that's gone.
 - **Self-written memory drifts.** Agents that save their own rules end up following rules nobody agreed to.
+- **Good habits get skipped.** The agent writes the test after the code, or calls a form done without trying the keyboard, unless you ask every time.
 
 devmind fixes this with files you can read, diff and edit, and one simple contract: **the agent writes things down, you decide what becomes a rule.**
 
@@ -92,6 +95,25 @@ Every decision and lesson carries the paths it covers and what it depends on:
 
 That line is what lets a small, dependency-free script check the memory (`graph.mts check`: no broken links, no paths that are gone) and answer "what did we decide about this file?" (`graph.mts who src/billing/invoice.go`). With Claude Code, a hook tells the agent about those decisions *before* it edits the file.
 
+## Skills
+
+A rule says what you want. A skill holds the steps to get there, so the agent does them in the same order every time and reports what it skipped. devmind comes with four:
+
+| Skill | Runs when | What it does |
+|---|---|---|
+| [`test-first`](templates/skills/test-first/SKILL.md) | you ask for new code | drafts acceptance criteria and waits for your yes, writes the tests, watches them fail, then writes the code |
+| [`a11y-check`](templates/skills/a11y-check/SKILL.md) | something the user sees changed | checks WCAG 2.2 AA with a linter, axe in a real browser and a keyboard walk, then lists what only a person can judge |
+| [`feature`](templates/skills/feature/SKILL.md) | you ask for a feature | runs `test-first`, then `a11y-check` if the change is visible, then your project's own steps, and ends with one report |
+| [`session-end`](templates/skills/session-end/SKILL.md) | you say you're done for now | writes the session file, updates the memory, checks it, and asks you everything open in one message |
+
+Once a skill is [installed](#install), you don't have to name it: "add a slugify helper" is enough for `test-first`.
+
+**They fit the project, not the other way round.** A skill describes the method and uses the tools your project already has. If one is missing, it offers to install it or to go on in a reduced mode, and the report says which checks didn't run.
+
+**Your repeated work can become a skill too.** When the agent finds its own way through a job with several steps, it logs that as a candidate. The second session that needs it brings a proposal, and you decide. "Turn this into a skill" goes straight to the proposal.
+
+So far the skills have been tried with Claude Code, on JavaScript/React and C# projects. Codex reads the same format, but they haven't been tried there yet.
+
 ## Install
 
 You need `git` and, for the check script and hooks, Node 22.18 or later.
@@ -117,11 +139,12 @@ Steps:
 5. Existing rules. If CLAUDE.md or AGENTS.md already contains rules, sort each one: about me (belongs in the persona) or about this project (stays). Don't move anything. Write the sorting to .devmind/proposals/<today>-sort-existing-rules.md for me to approve.
 6. Connect the project layer: for Claude Code append adapters/claude-code/project-CLAUDE.md to ./CLAUDE.md; for other agents append adapters/agents-md/project-AGENTS.md to ./AGENTS.md. Create the file if missing.
 7. Claude Code only, and only if I say yes: copy adapters/claude-code/hooks/ into .claude/hooks/ and merge adapters/claude-code/settings.json into .claude/settings.json, keeping every existing entry.
-8. Add this project's path and today's date to ~/.devmind/projects.md.
-9. Check: run `node --no-warnings .devmind/tools/graph.mts check` and tell me the result. Then list every file you created or changed, delete the temporary clone, and remind me to start a new session so the memory loads.
+8. Skills. Show me the skills in templates/skills/ with one line each and ask which ones I want. Copy each one I pick, without its evals/ folder, to ~/.claude/skills/ for Claude Code and to ~/.agents/skills/ for Codex; for any other agent, ask me where it reads skills. If a skill with that name is already there, leave it and tell me whether it differs.
+9. Add this project's path and today's date to ~/.devmind/projects.md.
+10. Check: run `node --no-warnings .devmind/tools/graph.mts check` and tell me the result. Then list every file you created or changed, delete the temporary clone, and remind me to start a new session so the memory loads.
 ```
 
-Run the same prompt in your next project: the personal layer is already there, so it only sets up the project.
+Run the same prompt in your next project. It keeps your personal layer and the skills you have, sets up the new project, and asks again about skills, so you can add one you skipped before.
 
 ## What you get
 
@@ -138,7 +161,7 @@ Run the same prompt in your next project: the personal layer is already there, s
   README.md
 
 <repo>/.devmind/                  project layer (committed)
-  procedural/principles.md        how to work: think first, keep it simple, surgical changes, verify
+  procedural/principles.md        how to work: ask, build only what was asked, small diffs, check
   working/current.md              where things stand
   semantic/decisions.md           long-term decisions (AD-n)
   semantic/lessons.md             things to avoid (AV-n)
@@ -147,6 +170,8 @@ Run the same prompt in your next project: the personal layer is already there, s
   proposals/                      undecided suggestions
   tools/graph.mts                 check and who (no dependencies)
   README.md                       the full rules the agent follows
+
+~/.claude/skills/                 the skills you picked (Codex: ~/.agents/skills/)
 
 <repo>/.claude/hooks/             Claude Code only, optional
   devmind-guard.mts               asks before commits, pushes, deletes, new dependencies, procedural edits
@@ -158,14 +183,16 @@ Run the same prompt in your next project: the personal layer is already there, s
 
 You mostly just work. The agent reads its memory at the start, keeps it current, and writes a short session file at the end.
 
-| You say | The agent |
+| You say | The agent (`feature` and `session-end` need those skills installed) |
 |---|---|
 | *(nothing)* | applies persona and project rules, and names them ("per P-3, asking before I delete this") |
+| "Add a page where users change their name." | runs `feature`: criteria first, then tests, code, an accessibility check and one report |
 | "No, always do it this way." | fixes it now and logs a candidate; `scan.mts` writes a proposal on the second sighting. With Claude Code, the flag hook queues the message in `flags.md` first, so a compaction can't lose it |
 | "Make this a global rule." | writes a proposal in `~/.devmind/proposals/` with the exact text |
 | "Approved." / "Change it to …" | moves the rule into `persona.md` (or `procedural/`) and marks the proposal `applied` |
 | "What did we decide about payments?" | answers from `decisions.md`, with the ids and the sessions they came from |
 | "Why did we change that?" | reads the session files: every replacement is logged with its reason |
+| "That's it for today." | runs `session-end`: the next session starts where this one stopped |
 
 ## Guards (Claude Code)
 
@@ -198,9 +225,11 @@ The hooks are small on purpose. They gate only what is costly to get wrong, beca
 
 **Why markdown and not a vector database?** You can read it, diff it, review it in a PR and fix it with a text editor. The memory is small on purpose: the persona has a size budget, lessons stay under about 60 lines.
 
-**Does it cost context?** Yes, the always-loaded part: `persona.md`, `procedural/` and `working/current.md`. Keep them short; everything else is read only when needed. `working/current.md` has a budget of 6000 characters (about 1.5k tokens) that `graph.mts check` enforces, so the Stop hook sends the agent back to trim it.
+**Do I need the skills to use the memory?** No. Pick none, some or all of them. Only `session-end` is of little use without a `.devmind/` in the project.
 
-**Can I use it without Claude Code?** Yes. Any agent that reads `AGENTS.md` gets the same layers; it reads the files at session start instead of importing them, and there are no hooks.
+**Does it cost context?** Yes, the always-loaded part: `persona.md`, `procedural/` and `working/current.md`. Keep them short; everything else is read only when needed; a skill costs its short description until it runs. `working/current.md` has a budget of 6000 characters (about 1.5k tokens) that `graph.mts check` enforces, so the Stop hook sends the agent back to trim it.
+
+**Can I use it without Claude Code?** Yes. Any agent that reads `AGENTS.md` gets the same layers; it reads the files at session start instead of importing them, and there are no hooks. The skills are plain `SKILL.md` files, so they work wherever the agent supports that format.
 
 ## Credits
 
