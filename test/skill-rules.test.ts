@@ -91,6 +91,8 @@ test("gate before refuses an edit until the skill ran, and names rule and skill"
 test("a skill the developer typed counts, a failed or mentioned one doesn't", () => {
   const p = setup(BEFORE);
   assert.equal(p.write("src/a.ts", [{ type: "user", message: { role: "user", content: "<command-message>test-first</command-message>\n<command-name>/test-first</command-name>" } }]).decision, "");
+  assert.equal(p.write("src/a.ts", [says("<command-message>test-first</command-message>\n<command-name>/test-first</command-name>")]).decision, "", "recorded with an origin");
+  assert.equal(p.write("src/a.ts", [says("<command-name>/test-first</command-name>", "peer")]).decision, "deny", "from another agent");
   assert.equal(p.write("src/a.ts", ran("test-first", true)).decision, "deny");
   assert.equal(p.write("src/a.ts", ran("other")).decision, "deny");
   assert.equal(p.write("src/a.ts", calls("Bash", { command: `echo '"name":"Skill","skill":"test-first"'` })).decision, "deny");
@@ -106,6 +108,7 @@ test("a subagent may run the skill itself", () => {
 test("files outside the project are free", () => {
   const p = setup(BEFORE);
   assert.equal(p.write("../elsewhere/a.ts").decision, "");
+  assert.equal(p.write("..draft/a.ts").decision, "deny", "a folder in the project whose name starts with two dots");
 });
 
 // 3. gate: after
@@ -119,6 +122,21 @@ test("gate after sends the agent back once when a matching file changed and the 
   assert.equal(p.stop([...ran("ui-check"), ...change]).decision, "block", "a run before the change doesn't count");
   assert.equal(p.stop([...change, ...ran("ui-check"), ...change]).decision, "", "the fixes after the run don't ask again");
   assert.equal(p.stop(change, { stop_hook_active: true }).decision, "", "once");
+});
+
+test("gate after looks at each reply: a run for an earlier one doesn't cover a later change", () => {
+  const p = setup(AFTER);
+  const change = calls("Edit", p.edit("src/Menu.tsx"));
+  const checked = [says("add a menu"), ...change, ...ran("ui-check")];
+  const command = { type: "user", message: { role: "user", content: "<command-name>/polish</command-name>" } };
+  for (const next of [says("now make it blue"), says("the build is done", "task-notification"), { type: "user", promptSource: "sdk", message: { role: "user", content: "now make it blue" } }, command]) {
+    assert.equal(p.stop([...checked, next, ...change]).decision, "block", JSON.stringify(next));
+    assert.equal(p.stop([...checked, next, ...change, ...ran("ui-check")]).decision, "");
+  }
+  assert.equal(p.stop([says("add a menu"), ...change, says("thanks")]).decision, "", "a reply that changes nothing isn't held for the one before");
+  assert.equal(p.stop([says("add a menu"), ...change, midWork("blue, please")]).decision, "block", "a message sent while the agent works is the same reply");
+  const stopped = { type: "user", message: { role: "user", content: [{ type: "text", text: "[Request interrupted by user]" }] } };
+  assert.equal(p.stop([says("add a menu"), ...change, stopped, says("go on")]).decision, "block", "an interrupted reply goes on in the next one");
 });
 
 test("gate after ignores files the skill isn't for and edits that failed", () => {
@@ -145,6 +163,16 @@ test("the developer's own \"skip <skill>\" opens both gates", () => {
   // A prompt given with `claude -p` has no origin.
   assert.equal(p.write("src/a.ts", [{ type: "user", promptSource: "sdk", message: { role: "user", content: "skip test-first" } }]).decision, "");
   assert.equal(p.stop([says("skip ui-check"), ...calls("Edit", p.edit("src/Menu.tsx"))]).decision, "");
+});
+
+test("a skill with a dot in its name is skipped by its whole name only", () => {
+  const p = setup(RULE("uses: my.check · gate: before") + RULE("uses: my · gate: before", "P-3"));
+  for (const s of ["my", "my.check"]) p.file(`claude/skills/${s}/SKILL.md`, `---\nname: ${s}\n---\n`);
+  const held = (m: string) => p.write("src/a.ts", [says(m)]).text.match(/`my(\.check)?` skill/g) ?? [];
+  assert.deepEqual(held("Skip my.check. Then go on."), ["`my` skill"]);
+  assert.deepEqual(held("skip my.check"), ["`my` skill"]);
+  assert.deepEqual(held("skip my."), ["`my.check` skill"]);
+  assert.deepEqual(held("skip my.check and skip my"), []);
 });
 
 test("the words from anyone else, quoted, negated or asked don't open it", () => {
@@ -177,6 +205,13 @@ test("a skill that isn't installed is told and holds nothing", () => {
   const p = setup(RULE("uses: gone · gate: before"));
   assert.match(p.prompt().text, /P-1.*`gone`.*isn't installed/s);
   assert.equal(p.write("src/a.ts").decision, "");
+});
+
+test("a gate on a plugin's skill is told and holds nothing, because the hook can't see if it is installed", () => {
+  const p = setup(RULE("uses: some-plugin:check · gate: before"));
+  assert.match(p.prompt().text, /P-1.*`some-plugin:check`.*gate/s);
+  assert.equal(p.write("src/a.ts").decision, "");
+  assert.match(setup(RULE("uses: some-plugin:check")).prompt().text, /P-1: New code.*→ `some-plugin:check`/, "without a gate the rule works");
 });
 
 test("a rule with a wrong gate or without a skill is told and holds nothing", () => {

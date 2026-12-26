@@ -2,7 +2,7 @@
 // In persona.md or a project's principles.md, on the lines below the rule:
 //   uses: <skill>    the rule is repeated to the agent with every message
 //   gate: before     no matching file is edited until the skill ran in this session
-//   gate: after      when a matching file changed, the agent is sent back once to run it
+//   gate: after      when a matching file changed in a reply, the agent is sent back once to run it
 // Which files match is the skill's own say (`metadata:` in its SKILL.md: `files`, `exceptions`, globs with
 // spaces between); a project changes the exceptions in `.devmind/<skill>.md`. "skip <skill>" from the
 // developer opens the gate for the session. The guard asks when in doubt; this one lets the work go on.
@@ -31,7 +31,8 @@ function rulesIn(file: string, root: string): Rule[] {
     const [, name, text] = /^\*\*(.+?)\*\*\s*(?:\(\d{4}-\d\d-\d\d\)\s*)?(.*)$/.exec(first) ?? ["", first.slice(0, 40), first];
     const problem = !/^[\w:.-]+$/.test(skill) ? "has a gate but no valid `uses: <skill>`"
       : gate && !/^(before|after)$/.test(gate) ? `has \`gate: ${gate}\`; it can be before or after`
-      : !skill.includes(":") && !skillFile(skill, root) ? `names the skill \`${skill}\`, which isn't installed` // plugin skills ("plugin:skill") live elsewhere
+      : gate && skill.includes(":") ? `names the plugin skill \`${skill}\`, and a gate can't see if that is installed; \`uses:\` works without the gate`
+      : !skill.includes(":") && !skillFile(skill, root) ? `names the skill \`${skill}\`, which isn't installed`
       : undefined;
     rules.push({ name, text, hard: /(?:^|·)\s*hard\s*(?:·|$)/m.test(below), skill, gate, problem });
   }
@@ -40,7 +41,7 @@ function rulesIn(file: string, root: string): Rule[] {
 
 function matches(rule: Rule, path: string, root: string): boolean {
   const rel = relative(root, resolve(root, path));
-  if (rel.startsWith("..") || isAbsolute(rel)) return false;
+  if (/^\.\.(?:[\\/]|$)/.test(rel) || isAbsolute(rel)) return false;
   const hits = (glob: string) => (glob.includes("/") ? matchesGlob(rel, glob.replace(/\/$/, "/**")) : matchesGlob(basename(rel), glob));
   const meta = /^---\n[\s\S]*?^metadata:\n((?:[ \t]+.*\n)*)/m.exec(read(skillFile(rule.skill, root) ?? ""))?.[1] ?? "";
   const list = (key: string) => (new RegExp(String.raw`^\s+${key}:\s*["']?(.*?)["']?\s*$`, "m").exec(meta)?.[1] ?? "").split(/\s+/).filter(Boolean);
@@ -58,6 +59,8 @@ function history(input: Input) {
   const files = [main, ...(input.agent_id ? [join(main.replace(/\.jsonl$/, ""), "subagents", `agent-${input.agent_id}.jsonl`)].filter(existsSync) : [])];
   const done: { skill?: string; file?: string }[] = [];
   const said: string[] = [];
+  let reply = 0; // where the last reply starts in `done`
+  let cut = false; // the developer stopped a reply; the next one goes on with its work
   for (const file of files) {
     const open = new Map<string, Block>();
     for (const line of readFileSync(file, "utf8").split("\n")) {
@@ -69,7 +72,7 @@ function history(input: Input) {
         continue; // the last line can be half written
       }
       // What the developer sends while the agent works is an attachment, not a message of its own.
-      if (e.attachment?.type === "queued_command") e = { type: "user", origin: e.attachment.origin ?? { kind: "unknown" }, message: { content: e.attachment.prompt } };
+      if (e.attachment?.type === "queued_command") e = { type: "user", attachment: e.attachment, origin: e.attachment.origin ?? { kind: "unknown" }, message: { content: e.attachment.prompt } };
       const content = e.message?.content ?? [];
       const blocks = typeof content === "string" ? [{ type: "text", text: content } as Block] : content;
       for (const b of blocks) {
@@ -82,18 +85,23 @@ function history(input: Input) {
         // A prompt from `claude -p` has a source but no origin; what a subagent is told is the agent's word.
         const theirs = e.origin ? e.origin.kind === "human" : !!e.promptSource && e.promptSource !== "system";
         if (file === main && theirs && !e.isMeta && !e.isCompactSummary) said.push(b.text);
-        const typed = !e.isMeta && !e.origin && /^<command-(?:name|message)>/.test(b.text) && /<command-name>\/(.+?)<\/command-name>/.exec(b.text)?.[1];
+        const typed = !e.isMeta && (e.origin?.kind ?? "human") === "human" && /^<command-(?:name|message)>/.test(b.text) && /<command-name>\/(.+?)<\/command-name>/.exec(b.text)?.[1];
+        if (b.text.startsWith("[Request interrupted by user")) cut = true;
+        else if (file === main && !e.attachment && !e.isMeta && !e.isCompactSummary && (e.origin || e.promptSource || typed)) {
+          if (!cut) reply = done.length;
+          cut = false;
+        }
         if (typed) done.push({ skill: typed });
       }
     }
   }
-  return { done, said };
+  return { done, said, reply };
 }
 
 const NOT_THEIRS = /<pasted_content[\s\S]*?<\/pasted_content[^>]*>|^ {0,3}(`{3,}|~{3,})[\s\S]*?^ {0,3}\1|^ {0,3}>.*$/gm;
 function skipped(skill: string, said: string[]): boolean {
-  const skip = new RegExp(String.raw`\bskip\s+/?${skill.replace(/\./g, "\\.")}(?![\w:-])`, "i");
-  return said.some((m) => (m.replace(NOT_THEIRS, "").match(/[^\n.!?;]+[.!?;]?/g) ?? []).some((s) => skip.test(s) && !/\b(don['’]?t|do\s+not|never|not)\b|\?$/i.test(s)));
+  const skip = new RegExp(String.raw`\bskip\s+/?${skill.replace(/\./g, "\\.")}(?![\w:-]|\.\w)`, "i");
+  return said.some((m) => (m.replace(NOT_THEIRS, "").match(/(?:[^\n.!?;]|\.(?=\w))+[.!?;]?/g) ?? []).some((s) => skip.test(s) && !/\b(don['’]?t|do\s+not|never|not)\b|\?$/i.test(s)));
 }
 
 function answer(input: Input): object | undefined {
@@ -125,11 +133,11 @@ function answer(input: Input): object | undefined {
     // At the end of a reply context would send the agent on, so there the developer is told directly.
     return gate === "before" ? tell(`${unread} Tell the developer.`) : { systemMessage: unread };
   }
-  const { done, said } = log;
+  const { done, said, reply } = log;
   held = held.filter((r) => {
     if (skipped(r.skill, said)) return false;
     if (gate === "before") return !done.some((d) => d.skill === r.skill);
-    const change = done.findIndex((d) => d.file && matches(r, d.file, root));
+    const change = done.findIndex((d, i) => i >= reply && d.file && matches(r, d.file, root));
     return change >= 0 && !done.slice(change).some((d) => d.skill === r.skill);
   });
   if (!held.length) return;

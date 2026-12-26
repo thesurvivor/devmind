@@ -34,10 +34,10 @@ The part of devmind that is about you, not about a project. It lives on your mac
 
 - `uses: <skill>`: the rule is repeated to the agent with every message.
 - `gate: before`: a matching file can't be edited until the skill ran in the session.
-- `gate: after`: when a matching file changed, the agent is sent back once to run the skill before it finishes.
+- `gate: after`: when a matching file changed in a reply, the agent is sent back once to run the skill before it finishes.
 - Which files match is written in the skill (`metadata:` in its `SKILL.md`: `files` and `exceptions`, globs with spaces between; without them every file matches). A project changes the exceptions in `.devmind/<skill>.md` under `## Exceptions`, one glob per line, `!glob` to take one back out.
 - Write "skip <skill>" to open the gate for the session. Only your own message counts.
-- A skill that isn't installed or a mistyped rule holds nothing, and the agent tells you.
+- A skill that isn't installed or a mistyped rule holds nothing, and the agent tells you. The same goes for a gate on a plugin's skill (`plugin:skill`), because the hook can't see whether it is there; `uses:` alone works.
 - Not seen: files the agent writes through a shell command.
 
 **Precedence.** A project rule wins over a persona rule when they conflict, and the agent says so. A persona rule marked `hard` wins everywhere.
