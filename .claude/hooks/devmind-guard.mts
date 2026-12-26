@@ -63,7 +63,8 @@ function asksForGit(): boolean {
 }
 
 const WORD = String.raw`(?:"[^"]*"|'[^']*'|\S+)`;
-const GIT = new RegExp(String.raw`^(?:\w+=${WORD}?\s+)*git((?:\s+(?:-[Cc]\s+${WORD}|--[\w-]+(?:=${WORD})?))*)\s+(commit|push|switch|checkout)\b(.*)$`);
+const GIT = new RegExp(String.raw`^((?:\w+=${WORD}?\s+)*)git((?:\s+(?:(?:-[Cc]|--git-dir|--work-tree)\s+${WORD}|--[\w-]+(?:=${WORD})?))*)\s+(commit|push|switch|checkout)\b(.*)$`);
+const LEAD = /^(?:[({!]\s*|(?:if|elif|while|until|then|do|else)\s+)+/; // what can stand before a command
 const words = (s: string) => (s.replace(/\d*[<>]+&?\s*\S+/g, " ").match(new RegExp(WORD, "g")) ?? []).map((w) => w.replace(/^(["'])(.*)\1$/, "$2"));
 const git = (dir: string, ...args: string[]) => {
   try {
@@ -90,44 +91,67 @@ function impliedRefs(at: string, branch: string, remote = ""): string[] {
 function forGit(text: string, input: Input): Decision {
   const quiet = !asksForGit();
   if (!quiet && approved(input)) return null;
-  let dir = input.cwd ?? process.cwd();
-  // Per work tree: the branches it can be on, newest first, and the part of the command that switched last.
-  const moves = new Map<string, { names: string[]; part: number }>();
   let loose = 0; // the last part that runs whether or not the one before it worked
   let plain = true; // false once `||`, a group or `!` leaves open which parts ran
+  // Whether the command only got here because that part of it worked. If not, what was true before it can still be.
+  const sure = (part: number) => plain && loose <= part;
+  // The folders the last `cd` can have led to, and the ones the command could be in before it.
+  let dirs = { now: [input.cwd ?? process.cwd()], before: [] as string[], part: 0 };
+  // Per work tree: the branches it can be on, newest first, the part that switched last, and where that ran from.
+  const moves = new Map<string, { names: string[]; part: number; from: string }>();
   const split = text.split(/(&&\s*|\|\||;|\||\n|(?<!>)&(?!>))/);
   for (let i = 0; i < split.length; i += 2) {
     if (i && !split[i - 1].startsWith("&&")) loose = i;
-    if (split[i - 1] === "||" || /^(?:(?:if|while|until|then|do|else)\s+)*[({!]/.test(split[i].trim())) plain = false;
-    const p = split[i].trim().replace(/^(?:[({!]\s*|(?:then|do|else)\s+)+|\)+$/g, "");
+    const lead = LEAD.exec(split[i].trim())?.[0] ?? "";
+    if (split[i - 1] === "||" || /[({!]/.test(lead)) plain = false;
+    const p = split[i].trim().slice(lead.length).replace(/\)+$/, "");
     const cd = /^cd\s/.test(p) && words(p)[1];
-    if (cd) dir = resolve(dir, cd.replace(/^~(?=\/|$)/, homedir()));
+    const all = [...new Set([...dirs.now, ...dirs.before])];
+    const here = sure(dirs.part) ? dirs.now : all;
+    // Past 8 folders the answer is a question anyway, and every further `cd` could double them.
+    if (cd && all.length <= 8) dirs = { now: [...new Set(here.map((d) => resolve(d, cd.replace(/^~(?=\/|$)/, homedir()))))], before: all, part: i };
     const m = GIT.exec(p);
     if (!m) continue;
-    const args = words(m[3]);
-    const options = words(m[1]);
-    const at = options.reduce((d, o, i) => (options[i - 1] === "-C" ? resolve(d, o) : d), dir);
-    const tree = git(at, "rev-parse", "--show-toplevel") || at;
-    const main = ["main", "master", ...git(at, "remote").split("\n").concat("origin").map((r) => git(at, "symbolic-ref", `refs/remotes/${r}/HEAD`).replace(`refs/remotes/${r}/`, ""))];
-    const move = moves.get(tree);
-    const all = move?.names ?? [git(at, "symbolic-ref", "--short", "HEAD")];
-    if (m[2] === "switch" || m[2] === "checkout") {
-      // `checkout <name>` may name a file, so it counts only when it creates a branch or goes to main.
-      const name = args.find((a) => a === "-" || !a.startsWith("-"));
-      if (name && (m[2] === "switch" || args.some((a) => /^-[bB]$/.test(a)) || name === "-" || main.includes(name))) moves.set(tree, { names: [name === "-" ? "*" : name, ...all], part: i });
-      continue;
-    }
+    const [, env, given, sub, rest] = m;
+    const moving = sub === "switch" || sub === "checkout";
+    if (!quiet && moving) continue;
     if (!quiet) return { decision: "ask", reason: "Commits and pushes are yours to approve." };
-    const branches = plain && move && loose <= move.part ? all.slice(0, 1) : all;
-    if (m[2] === "push" && args.some((a) => /^(--force|--mirror|--all|--branches|-\w*f|\+)/.test(a))) return { decision: "ask", reason: "This push can overwrite or reach more than the work branch." };
-    // A setting given in the command itself (`-c push.default=...`) isn't in the config the guard reads.
-    const inline = options.some((o) => /^(--config-env=)?(push|remote|branch)\./i.test(o));
-    const [remote, ...named] = args.filter((a, i) => !a.startsWith("-") && !/^(-o|--push-option)$/.test(args[i - 1]));
-    const targets = branches.flatMap((branch) => {
-      const refs = m[2] !== "push" ? [branch] : named.length ? named : inline ? ["*"] : impliedRefs(at, branch, remote);
-      return refs.map((r) => (r.startsWith("+") ? "*" : r.split(":").at(-1)!.replace(/^(refs\/)?heads\//, "").replace(/^(HEAD|@)$/, branch)));
+    if (all.length > 8) return { decision: "ask", reason: "This command changes folders too often for the guard to tell where it ends up." };
+    const args = words(rest);
+    const options = words(given);
+    // Pointed at another repo, or this one by another name: its branch can't be read from here.
+    const elsewhere = [...env.matchAll(new RegExp(String.raw`(\w+)=${WORD}?`, "g"))].some(([, name]) => /^GIT_(DIR|WORK_TREE)$/.test(name)) || options.some((o, i) => /^--(git-dir|work-tree)(=|$)/.test(o) && !/^-[Cc]$/.test(options[i - 1]));
+    if (elsewhere && !moving) return { decision: "ask", reason: `This ${sub} names its own repo, so the guard can't tell its branch.` };
+    if (sub === "push" && args.some((a) => /^(--force|--mirror|--all|--branches|-\w*f|\+)/.test(a))) return { decision: "ask", reason: "This push can overwrite or reach more than the work branch." };
+    const places = here.map((d) => {
+      const at = options.reduce((d, o, i) => (options[i - 1] === "-C" ? resolve(d, o) : d), d);
+      return { at, tree: git(at, "rev-parse", "--show-toplevel") || git(at, "rev-parse", "--absolute-git-dir") }; // the second for a bare repo
     });
-    if (targets.some((t) => !t || /[$`*{]/.test(t) || main.includes(t))) return { decision: "ask", reason: `This ${m[2]} can go to ${[...new Set(targets)].filter(Boolean).join(", ") || "a branch the guard can't tell"}; only work branches go without asking.` };
+    // Git does nothing in a folder that exists and is no repo, so it only counts when there is no other.
+    const repos = places.filter(({ at, tree }) => tree || !existsSync(at));
+    const trees = new Map((repos.length ? repos : places).map(({ at, tree }) => [tree || at, at]));
+    const from = trees.size === 1 ? "one repo" : `${dirs.part} ${given}`;
+    for (const [tree, at] of trees) {
+      const main = ["main", "master", ...git(at, "remote").split("\n").concat("origin").map((r) => git(at, "symbolic-ref", `refs/remotes/${r}/HEAD`).replace(`refs/remotes/${r}/`, ""))];
+      const move = moves.get(tree);
+      const names = move?.names ?? [git(at, "symbolic-ref", "--short", "HEAD")];
+      if (moving) {
+        // `checkout <name>` may name a file, so it counts only when it creates a branch or goes to main.
+        const name = args.find((a) => a === "-" || !a.startsWith("-"));
+        const counts = elsewhere || (name && (sub === "switch" || args.some((a) => /^-[bB]$/.test(a)) || name === "-" || main.includes(name)));
+        if (counts) moves.set(tree, { names: [elsewhere || name === "-" ? "*" : name!, ...names], part: i, from });
+        continue;
+      }
+      const branches = move && sure(move.part) && (move.from === "one repo" || move.from === from) ? names.slice(0, 1) : names;
+      // A setting given in the command itself (`-c push.default=...`) isn't in the config the guard reads.
+      const inline = options.some((o) => /^(--config-env=)?(push|remote|branch)\./i.test(o));
+      const [remote, ...named] = args.filter((a, i) => !a.startsWith("-") && !/^(-o|--push-option)$/.test(args[i - 1]));
+      const targets = branches.flatMap((branch) => {
+        const refs = sub !== "push" ? [branch] : named.length ? named : inline ? ["*"] : impliedRefs(at, branch, remote);
+        return refs.map((r) => (r.startsWith("+") ? "*" : r.split(":").at(-1)!.replace(/^(refs\/)?heads\//, "").replace(/^(HEAD|@)$/, branch)));
+      });
+      if (targets.some((t) => !t || /[$`*{]/.test(t) || main.includes(t))) return { decision: "ask", reason: `This ${sub} can go to ${[...new Set(targets)].filter(Boolean).join(", ") || "a branch the guard can't tell"}; only work branches go without asking.` };
+    }
   }
   return null;
 }
