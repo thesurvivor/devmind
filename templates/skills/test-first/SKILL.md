@@ -1,6 +1,8 @@
 ---
 name: test-first
 description: Build new code test-first. Pin down what the developer wants as acceptance criteria they confirm, write a test, run it and watch it fail, then write the code until it passes. Use this whenever the developer asks for a new module, function, feature, endpoint, component, hook or behavior change in frontend or backend code, in any language, even if they never mention tests ("add a slugify helper", "the API should reject expired tokens", "make the button disable while saving"). Skip it only for files on the exception list (config, styles, types, docs and the like).
+metadata:
+  exceptions: "*.config.* *.json *.yaml *.yml *.toml .* *.csproj *.sln *.gradle pom.xml go.mod *.css *.scss *.sass *.less *.d.ts *.md *.mdx *.svg *.lock go.sum *.test.* *.spec.* *_test.* test_*.py *Test.java *Tests.cs"
 ---
 
 # test-first

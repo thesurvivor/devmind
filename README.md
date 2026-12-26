@@ -108,7 +108,7 @@ Steps:
 1. Shallow-clone the repo into a temporary directory.
 2. Personal layer. If ~/.devmind/ doesn't exist yet, copy templates/personal/ there. Then interview me, one question at a time, for up to five rules I want in every project (for example: the language to talk to me in, commits and pushes, what needs my approval, what "done" means, accessibility or testing standards). Write each rule I confirm into ~/.devmind/persona.md as P-1, P-2, … with today's date, "source: setup" and "confirmed:" today. Mark a rule "hard" only if I say it must win over project rules. Fill in the "Who" line from my answers. examples/persona.md shows the format. If ~/.devmind/ already exists, only copy the files from templates/personal/tools/ it doesn't have yet.
 3. Connect the personal layer to my agent, unless the "# devmind (personal layer)" block is already there:
-   - Claude Code: append adapters/claude-code/global-CLAUDE.md to ~/.claude/CLAUDE.md (create the file if missing), and add "Edit(~/.devmind/persona.md)", "Write(~/.devmind/persona.md)", "Edit(~/.devmind/guard.json)" and "Write(~/.devmind/guard.json)" to permissions.ask in ~/.claude/settings.json, keeping every existing entry. Only if I say yes: merge adapters/claude-code/global-settings.json into ~/.claude/settings.json too (the flag hook: it queues messages that look like corrections in ~/.devmind/flags.md).
+   - Claude Code: append adapters/claude-code/global-CLAUDE.md to ~/.claude/CLAUDE.md (create the file if missing), and add "Edit(~/.devmind/persona.md)", "Write(~/.devmind/persona.md)", "Edit(~/.devmind/guard.json)" and "Write(~/.devmind/guard.json)" to permissions.ask in ~/.claude/settings.json, keeping every existing entry. Only if I say yes: merge adapters/claude-code/global-settings.json into ~/.claude/settings.json too (the flag hook queues messages that look like corrections in ~/.devmind/flags.md; the skill-rules hook runs the skill a rule names).
    - Codex: append adapters/agents-md/global-AGENTS.md to $CODEX_HOME/AGENTS.md (default ~/.codex/AGENTS.md).
    - Any other agent: tell me where it reads global instructions and ask before writing there.
 4. Project layer. If ./.devmind/ doesn't exist, copy templates/project/ there. Fill .devmind/working/current.md from what you can see (README, recent git log, branches) and ask me for the current goal. Fill .devmind/semantic/index.md with links to docs that already exist. Don't invent decisions or lessons.
@@ -132,6 +132,7 @@ Run the same prompt in your next project: the personal layer is already there, s
   projects.md                     projects that use devmind
   tools/scan.mts                  counts candidate sightings, writes proposals
   tools/flag.mts                  Claude Code hook: queues messages that look like corrections
+  tools/skill-rules.mts           Claude Code hook: a rule that names a skill calls it, and can hold the work
   flags.md                        that queue, emptied at session end
   README.md
 
@@ -183,6 +184,8 @@ The hooks are small on purpose. They gate only what is costly to get wrong, beca
 | compacting the conversation | the summary skips what memory already holds and keeps what isn't written down yet |
 
 **Fewer questions.** If you already say yes to commits and pushes in the chat, turn off the second question: put `{ "askBeforeCommitAndPush": false }` in `~/.devmind/guard.json`. It holds for you in every project with this hook, and never for others who clone the repo. A commit on `main` (or a remote's default branch), a push to it, a push whose target the hook can't tell, a force push and everything else in the table still ask. The rules that tell the agent to ask you in the chat don't change.
+
+**Rules that call a skill.** Add `uses: <skill>` to a rule and the agent is told to run that skill; with `gate: before` or `gate: after` the work waits until it ran. "skip <skill>" in your message opens the gate. How: `~/.devmind/README.md`.
 
 ## Privacy
 

@@ -1,6 +1,9 @@
 ---
 name: a11y-check
 description: Check web UI against WCAG 2.2 AA with the project's own tools, a linter for the templates (ESLint with jsx-a11y in React) and Playwright with axe plus a keyboard walk for the rendered page, then a short by-hand list, and hold the work until the findings are fixed. Offers to install what is missing. Works for any stack that renders HTML, server-rendered pages included. Use this whenever UI code was written or changed (a component, page, server template, form, dialog, menu, stylesheet, animation, focus or color change) before calling it done, even if the developer never mentions accessibility, and whenever they ask about accessibility, a11y, WCAG, contrast, keyboard use, focus, screen readers or alt text. Skip it for changes nobody sees, such as backend code, config and docs.
+metadata:
+  files: "*.tsx *.jsx *.vue *.svelte *.astro *.html *.htm *.cshtml *.razor *.erb *.blade.php *.twig *.jinja *.jinja2 *.j2 *.ejs *.hbs *.css *.scss *.sass *.less"
+  exceptions: "*.test.* *.spec.*"
 ---
 
 # a11y-check
