@@ -1,5 +1,7 @@
 # devmind
 
+[![code review · Inkspect](https://inkspect.ai/brand/code-review-inkspect.svg)](https://inkspect.ai/)
+
 **Memory for coding agents that learns how you work, in plain markdown.**
 One layer is about you and follows you into every project. One layer is about each project and lives in its repo. The agent proposes what to remember; you approve.
 
