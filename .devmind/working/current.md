@@ -19,11 +19,11 @@ Long-term ones are in `semantic/decisions.md`; read them before changing skills,
 
 - `session-end` is in `main` (devmind#13) and installed in both skill folders; first real close 2026-12-26. Not tried: Codex.
 - Skill candidates (AD-4) are in `main` (devmind#14) and installed; first real skill candidate is C-8.
-- Guard setting is in `main` (devmind#15); turned on for Haluk, with two ask rules in `~/.claude/settings.json`. What it still misses: `proposals/2026-12-26-guard-gaps.md`.
+- Guard setting is in `main` (devmind#15); turned on for Haluk, with two ask rules in `~/.claude/settings.json`. The `if git push` and `--git-dir` gaps are closed (devmind#16); what it still misses: `proposals/2026-12-26-guard-gaps.md`.
+- Rules that call a skill (AD-2) are built for Claude Code on `feat/skill-rules`, not installed: `proposals/2026-12-26-skill-rules.md`.
 
 ## Open questions
 
-- Unchecked: does Claude Code accept extra SKILL.md frontmatter such as `uses`? Where does Codex read `hooks.json`?
 - Codex PreToolUse hooks don't support `ask`, only `deny` (checked 2026-12-21: Codex source via Context7), so `devmind-guard.mts` asks don't carry over to Codex.
 - Outside JS: is Node a stated requirement or optional? The guard hook only knows JS package managers (design proposal, Gaps).
 - Before the repo goes public, rework the root `README.md` with Haluk (it doesn't mention or install the skills).
@@ -31,5 +31,4 @@ Long-term ones are in `semantic/decisions.md`; read them before changing skills,
 
 ## Next step
 
-1. The two guard gaps Haluk approved (`if git push …`, `--git-dir`) in `proposals/2026-12-26-guard-gaps.md`: test first, own branch from `main`, own small PR.
-2. AD-2 on `feat/skill-rules` with part 2 of `proposals/2026-12-26-hands-off-workflows.md`: rules that trigger a skill through hooks, permissions and gates in a workflow. Start with acceptance criteria and open questions for Haluk; no code before a yes.
+AD-2 on `feat/skill-rules`: merge `main` (devmind#16) into the branch, run the tests again, then the PR. Haluk also said yes to installing the hook on their machine with a first rule, and to a small separate PR for the hidden-command gap in `proposals/2026-12-26-guard-gaps.md`. After that: workflow permissions with the merge gate (`proposals/2026-12-26-hands-off-workflows.md`, part 2), then Codex.
