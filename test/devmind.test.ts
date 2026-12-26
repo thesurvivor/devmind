@@ -233,6 +233,21 @@ test("a branch switch counts only when the command can't go on without it", () =
   for (const c of ["git switch -c feat/y && git commit -m x", "git switch -c feat/y &&\n  git add . && git commit -m x", "npm test; git switch -c feat/y && git push", "git switch -c feat/y && git commit -m x && git push || (echo failed)"]) assert.equal(ask(c), null, c);
 });
 
+test("a cd counts only when the command can't go on without it", () => {
+  const { ask, git, root } = guarded(OFF); // the root is on feat/x, `other` inside it on main
+  const other = join(root, "other");
+  assert.equal(spawnSync("git", ["init", "-q", "-b", "main", other]).status, 0);
+  const unsure = ["if true; then :; elif cd ..; then :; fi; git commit -m x", "true || cd .. && git commit -m x", "false && cd ..; git commit -m x", "(cd .. && ls); git commit -m x", "cd .. | cat; git commit -m x",
+    "if false; then\ncd ..\nfi\ngit commit -m x", "cd ..; git push", "cd ..; cd personal && git commit -m x; git push", `npm test && cd ${root}/personal && cd ${root}; git commit -m x`];
+  for (const c of unsure) assert.equal(ask(c, other), "ask", c);
+  for (const c of ["cd .. && git commit -m x", "cd .. && ls && git push", `ls; cd ${root} && git commit -m x`, "cd ..\ngit switch -c feat/y && git commit -m x"]) assert.equal(ask(c, other), null, c);
+  assert.equal(ask("cd ..; git switch -c feat/y && cd other && git commit -m x", other), "ask", "the switch was in the other repo");
+  for (const c of ["cd personal; git commit -m x", "(cd personal && ls); git push", "cd personal\nls\ncd ..\ngit commit -m x"]) assert.equal(ask(c), null, `one repo: ${c}`);
+  assert.equal(ask(`${"cd personal; ".repeat(40)}git commit -m x`), "ask", "too many folders to check");
+  git("switch", "-q", "-C", "main");
+  assert.equal(ask("cd personal; git switch -c feat/y && git commit -m x"), null);
+});
+
 test("the guard reads past if, while and until", () => {
   const { ask, git } = guarded(OFF);
   for (const c of ["if git push origin main; then echo ok; fi", "if ! git push origin main; then echo no; fi", "until git push origin main; do sleep 1; done", "while git push origin main; do :; done",
@@ -245,13 +260,16 @@ test("the guard reads past if, while and until", () => {
 });
 
 test("a commit or push that points git at another repo asks", () => {
-  const { ask, git } = guarded(OFF);
+  const { ask, git, root } = guarded(OFF);
   for (const o of ["--git-dir=../two/.git", "--git-dir ../two/.git", '--git-dir "../two/.git"', "--work-tree=../two", "--work-tree ../two", "--no-pager --git-dir=../two/.git"])
     for (const c of ["commit -m x", "push"]) assert.equal(ask(`git ${o} ${c}`), "ask", `${o} ${c}`);
   assert.equal(ask("GIT_DIR=../two/.git git commit -m x"), "ask");
   assert.equal(ask("GIT_WORK_TREE=../two git commit -m x"), "ask");
   assert.equal(ask("git --git-dir=.git switch main && git commit -m x"), "ask", "the switch can be in this repo");
-  for (const c of ["git --git-dir=../two/.git log", "git commit -m 'Explain --git-dir'", "git commit -m 'Set GIT_DIR=x'"]) assert.equal(ask(c), null, c);
+  for (const c of ["git --git-dir=../two/.git log", "git commit -m 'Explain --git-dir'", "git commit -m 'Set GIT_DIR=x'", "git -c user.name=--git-dir commit -m x"]) assert.equal(ask(c), null, c);
+  const odd = join(root, "x--work-tree");
+  assert.equal(spawnSync("git", ["init", "-q", "-b", "feat/z", odd]).status, 0);
+  assert.equal(ask("git -C x--work-tree commit -m x"), null, "a folder's name");
   git("switch", "-q", "-C", "main");
   assert.equal(ask("git --git-dir=../two/.git switch -c feat/y && git commit -m x"), "ask", "the switch was in the other repo");
   assert.equal(guarded().ask("git --git-dir ../two/.git commit -m x"), "ask", "without the setting");
