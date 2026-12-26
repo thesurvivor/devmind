@@ -26,11 +26,10 @@ Long-term ones are in `semantic/decisions.md`; read them before changing skills,
 
 - Codex PreToolUse hooks don't support `ask`, only `deny` (checked 2026-12-21: Codex source via Context7), so `devmind-guard.mts` asks don't carry over to Codex.
 - Outside JS: is Node a stated requirement or optional? The guard hook only knows JS package managers (design proposal, Gaps).
-- The root `README.md` doesn't mention or install the skills; rework it with Haluk.
 - Community site: how a listed skill earns trust before its scripts run on someone's machine.
 
 ## Next step
 
-1. devmind#17 (skill rules) and the PR for `fix/guard-hidden-push` wait for Inkspect's review. Its credits are used up; open source support waits for their approval: `proposals/2026-12-26-open-source.md`.
-2. Rework the README with Haluk: the repo is public.
+1. Open pull requests: devmind#17 (skill rules), devmind#19 (guard, hidden pushes), devmind#20 (README). Inkspect reviews them for free as open source, without credits: `proposals/2026-12-26-open-source.md`.
+2. Try the README's install prompt end to end in an empty project, the skills step above all.
 3. Workflow permissions with the merge gate (`proposals/2026-12-26-hands-off-workflows.md`, part 2), then Codex.
