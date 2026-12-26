@@ -17,6 +17,7 @@ type Block = { type: string; id?: string; name?: string; input?: Record<string, 
 type Entry = { type?: string; isMeta?: boolean; isCompactSummary?: boolean; promptSource?: string; origin?: { kind?: string }; message?: { content?: string | Block[] }; attachment?: { type?: string; origin?: { kind?: string }; prompt?: string | Block[] } };
 
 const read = (path: string) => (existsSync(path) ? readFileSync(path, "utf8").replace(/\r\n/g, "\n") : "");
+const FENCE = String.raw`^ {0,3}(\`{3,}|~{3,})[^\`\n]*\n[\s\S]*?^ {0,3}\1.*$`;
 const EDITS = /^(Edit|Write|MultiEdit|NotebookEdit)$/;
 
 const skillFile = (skill: string, root: string) =>
@@ -24,13 +25,15 @@ const skillFile = (skill: string, root: string) =>
 
 function rulesIn(file: string, root: string): Rule[] {
   const rules: Rule[] = [];
-  for (const [, first, below] of read(file).replace(/<!--[\s\S]*?-->/g, "").matchAll(/^- (.*)\n((?:[ \t]+\S.*(?:\n|$))+)/gm)) {
-    const field = (key: string) => new RegExp(String.raw`(?:^|·)\s*${key}:\s*([^\s·]+)`, "m").exec(below)?.[1];
-    const [skill = "", gate] = [field("uses"), field("gate")];
-    if (!skill && !gate) continue;
+  // Examples in a comment or a code block are no rules.
+  for (const [, first, below] of read(file).replace(new RegExp(String.raw`<!--[\s\S]*?-->|${FENCE}`, "gm"), "").matchAll(/^- (.*)\n((?:[ \t]+\S.*(?:\n|$))+)/gm)) {
+    const field = (key: string) => new RegExp(String.raw`(?:^|·)[ \t]*${key}:([^·\n]*)`, "m").exec(below)?.[1].trim();
+    const [uses, gate] = [field("uses"), field("gate")];
+    if (uses === undefined && gate === undefined) continue;
+    const skill = uses ?? "";
     const [, name, text] = /^\*\*(.+?)\*\*\s*(?:\(\d{4}-\d\d-\d\d\)\s*)?(.*)$/.exec(first) ?? ["", first.slice(0, 40), first];
-    const problem = !/^[\w:.-]+$/.test(skill) ? "has a gate but no valid `uses: <skill>`"
-      : gate && !/^(before|after)$/.test(gate) ? `has \`gate: ${gate}\`; it can be before or after`
+    const problem = !/^(?!\.+$)[\w:.-]+$/.test(skill) ? `has ${gate === undefined ? "no" : "a gate but no"} valid \`uses: <skill>\``
+      : gate !== undefined && !/^(before|after)$/.test(gate) ? `has \`gate: ${gate}\`; it can be before or after`
       : gate && skill.includes(":") ? `names the plugin skill \`${skill}\`, and a gate can't see if that is installed; \`uses:\` works without the gate`
       : !skill.includes(":") && !skillFile(skill, root) ? `names the skill \`${skill}\`, which isn't installed`
       : undefined;
@@ -43,7 +46,8 @@ function matches(rule: Rule, path: string, root: string): boolean {
   const rel = relative(root, resolve(root, path));
   if (/^\.\.(?:[\\/]|$)/.test(rel) || isAbsolute(rel)) return false;
   const hits = (glob: string) => (glob.includes("/") ? matchesGlob(rel, glob.replace(/\/$/, "/**")) : matchesGlob(basename(rel), glob));
-  const meta = /^---\n[\s\S]*?^metadata:\n((?:[ \t]+.*\n)*)/m.exec(read(skillFile(rule.skill, root) ?? ""))?.[1] ?? "";
+  const front = /^---\n([\s\S]*?\n)---/.exec(read(skillFile(rule.skill, root) ?? ""))?.[1] ?? "";
+  const meta = /^metadata:\n((?:[ \t]+.*\n)*)/m.exec(front)?.[1] ?? "";
   const list = (key: string) => (new RegExp(String.raw`^\s+${key}:\s*["']?(.*?)["']?\s*$`, "m").exec(meta)?.[1] ?? "").split(/\s+/).filter(Boolean);
   const own = /^## Exceptions\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(read(join(root, ".devmind", `${rule.skill}.md`)))?.[1] ?? "";
   const exceptions = [...list("exceptions"), ...own.split("\n").map((l) => l.replace(/^\s*[-*]\s+/, "").replace(/`/g, "").trim()).filter(Boolean)];
@@ -64,7 +68,7 @@ function history(input: Input) {
   for (const file of files) {
     const open = new Map<string, Block>();
     for (const line of readFileSync(file, "utf8").split("\n")) {
-      if (!/^\{.*"type":"(user|assistant|queued_command)"/.test(line)) continue;
+      if (!/"type"\s*:\s*"(user|assistant|queued_command)"/.test(line)) continue;
       let e: Entry;
       try {
         e = JSON.parse(line);
@@ -98,10 +102,12 @@ function history(input: Input) {
   return { done, said, reply };
 }
 
-const NOT_THEIRS = /<pasted_content[\s\S]*?<\/pasted_content[^>]*>|^ {0,3}(`{3,}|~{3,})[\s\S]*?^ {0,3}\1|^ {0,3}>.*$/gm;
+const NOT_THEIRS = new RegExp(String.raw`<pasted_content[\s\S]*?</pasted_content[^>]*>|${FENCE}|^ {0,3}>.*$`, "gm");
+// An apostrophe inside a word (`it's`) quotes nothing.
+const QUOTES = /"[^"\n]*"|“[^”\n]*”|«[^»\n]*»|‘[^’\n]*’|`[^`\n]*`|(?<!\w)'[^'\n]*'(?!\w)/g;
 function skipped(skill: string, said: string[]): boolean {
   const skip = new RegExp(String.raw`\bskip\s+/?${skill.replace(/\./g, "\\.")}(?![\w:-]|\.\w)`, "i");
-  return said.some((m) => (m.replace(NOT_THEIRS, "").match(/(?:[^\n.!?;]|\.(?=\w))+[.!?;]?/g) ?? []).some((s) => skip.test(s) && !/\b(don['’]?t|do\s+not|never|not)\b|\?$/i.test(s)));
+  return said.some((m) => (m.replace(NOT_THEIRS, "").replace(QUOTES, (q) => (/\bskip\b/i.test(q) ? "" : q)).match(/(?:[^\n.!?;]|\.(?=\w))+[.!?;]?/g) ?? []).some((s) => skip.test(s) && !/\b(don['’]?t|do\s+not|never|not)\b|\?$/i.test(s)));
 }
 
 function answer(input: Input): object | undefined {

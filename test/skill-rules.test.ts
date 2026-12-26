@@ -253,3 +253,44 @@ test("a11y-check is for what the user sees", () => {
   for (const f of ["src/Menu.tsx", "Pages/Index.cshtml", "app/templates/a.html", "src/a.css", "Menu.vue"]) assert.equal(p.stop(calls("Write", p.edit(f))).decision, "block", f);
   for (const f of ["src/server.ts", "Orders/Order.cs", "src/Menu.test.tsx", "README.md"]) assert.equal(p.stop(calls("Write", p.edit(f))).decision, "", f);
 });
+
+test("only a whole, valid value makes a gate", () => {
+  for (const gate of ["before later", "before, after", "`before`"]) {
+    const p = setup(RULE(`uses: test-first · gate: ${gate}`));
+    assert.equal(p.write("src/a.ts").decision, "", gate);
+    assert.ok(p.prompt().text.includes(`gate: ${gate}`), `reported: ${gate}`);
+  }
+  for (const skill of ["..", ".", "test-first and more"]) {
+    const p = setup(RULE(`uses: ${skill} · gate: before`));
+    p.file("claude/SKILL.md", "---\nname: x\n---\n");
+    p.file("claude/skills/SKILL.md", "---\nname: x\n---\n");
+    assert.equal(p.write("src/a.ts").decision, "", skill);
+    assert.match(p.prompt().text, /no valid `uses/, skill);
+  }
+  const p = setup("- **P-1** (2026-01-15) New code starts with its test.\n  gate: before\n  uses: test-first\n");
+  assert.equal(p.write("src/a.ts").decision, "deny", "each on its own line");
+});
+
+test("an example in a skill or a rule file is not read as a setting", () => {
+  const p = setup(BEFORE);
+  p.file("claude/skills/test-first/SKILL.md", '---\nname: test-first\ndescription: Tests first.\n---\n\n```yaml\n---\nmetadata:\n  files: "*.css"\n---\n```\n');
+  assert.equal(p.write("src/a.ts").decision, "deny");
+  for (const fence of ["```", "~~~~", "  ```"]) {
+    const q = setup(`${fence}markdown\n${BEFORE}${fence}\n`);
+    assert.equal(q.write("src/a.ts").decision, "", fence);
+    assert.equal(q.prompt().text, "", fence);
+    assert.equal(setup(`${fence}markdown\nexample\n${fence}\n${BEFORE}`).write("src/a.ts").decision, "deny", `after ${fence}`);
+  }
+});
+
+test("a quoted skip opens nothing, a plain one still does", () => {
+  const p = setup(BEFORE);
+  for (const s of ['Explain the phrase "skip test-first".', "What does 'skip test-first' do", "The hook says `skip test-first`.", "Explain “skip test-first” to me.", "«skip test-first» yazınca ne oluyor"]) assert.equal(p.write("src/a.ts", [says(s)]).decision, "deny", s);
+  for (const s of ["skip test-first", "It's fine, skip test-first, it's a typo", 'skip test-first for "a.ts"', 'between "a.ts" skip test-first and "b.ts"', "it's 'a.ts', skip test-first"]) assert.equal(p.write("src/a.ts", [says(s)]).decision, "", s);
+});
+
+test("a transcript line with spaces between its fields counts", () => {
+  const p = setup(BEFORE);
+  p.file("spaced.jsonl", ran("test-first").map((e) => JSON.stringify(e, null, 1).replace(/\n\s*/g, " ")).join("\n") + "\n");
+  assert.equal(p.write("src/a.ts", [], { transcript_path: join(p.root, "spaced.jsonl") }).decision, "");
+});
