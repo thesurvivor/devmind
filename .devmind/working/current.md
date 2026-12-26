@@ -20,7 +20,7 @@ Long-term ones are in `semantic/decisions.md`; read them before changing skills,
 - `session-end` is in `main` (devmind#13) and installed in both skill folders; first real close 2026-12-26. Not tried: Codex.
 - Skill candidates (AD-4) are in `main` (devmind#14) and installed; first real skill candidate is C-8.
 - Guard setting is in `main` (devmind#15); turned on for Haluk, with two ask rules in `~/.claude/settings.json`. The `if git push` and `--git-dir` gaps are closed (devmind#16); what it still misses: `proposals/2026-12-26-guard-gaps.md`.
-- Rules that call a skill (AD-2) are built for Claude Code on `feat/skill-rules`, not installed: `proposals/2026-12-26-skill-rules.md`.
+- Rules that call a skill (AD-2) are built for Claude Code (devmind#17) and installed for Haluk with P-15: `proposals/2026-12-26-skill-rules.md`.
 
 ## Open questions
 
@@ -31,4 +31,4 @@ Long-term ones are in `semantic/decisions.md`; read them before changing skills,
 
 ## Next step
 
-AD-2 on `feat/skill-rules`: merge `main` (devmind#16) into the branch, run the tests again, then the PR. Haluk also said yes to installing the hook on their machine with a first rule, and to a small separate PR for the hidden-command gap in `proposals/2026-12-26-guard-gaps.md`. After that: workflow permissions with the merge gate (`proposals/2026-12-26-hands-off-workflows.md`, part 2), then Codex.
+Open source first, because Haluk's Inkspect credits are running out: `proposals/2026-12-26-open-source.md`. Then the four findings on devmind#17 (skill rules, `feat/skill-rules`) and the PR for `fix/guard-hidden-push`. After that: workflow permissions with the merge gate (`proposals/2026-12-26-hands-off-workflows.md`, part 2), then Codex.

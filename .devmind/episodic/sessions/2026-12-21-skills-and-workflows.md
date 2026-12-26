@@ -133,3 +133,8 @@ Sessions 2026-12-18 to 2026-12-21 in one conversation.
 - Haluk confirmed the six criteria and the three suggestions for rules that call a skill: "Kriterler ve 3 öneri uygun." Built for Claude Code on `feat/skill-rules`; the yes covered the code only. [AD-2] [P-7] [skill test-first]
 - The hook lives in the personal layer only (in both layers it would run twice), and each skill names its own files under `metadata:` in its `SKILL.md`. [AD-2] [own]
 - Real sessions found what the tests had not: "skip" was ignored in `claude -p`, and a message sent while the agent works is stored in another form. Both fixed test first. [AD-2] [skill test-first]
+- Haluk said "Üçünü de yap": devmind#17 for the skill rules, the hidden-push fix on its own branch, and the install on their machine with P-15. [AD-2] [P-13]
+- Guard fix on `fix/guard-hidden-push`: 18 forms of a hidden push were silent, all ask now; on 2130 git commands from past sessions the answers are the same as before. Pushed; its PR waits so it doesn't use the last credits. [skill test-first] [own]
+- Installing: `$B:templates` is a modifier in zsh, so the redirect emptied two installed skills for a moment; rewritten from the branch and compared. [own]
+- Inkspect round 1 on devmind#17: 2 P2, 2 P3, all reproduced, not fixed yet. An `after` rule holds only until its skill ran once in the session; a missing plugin skill locks edits; "skip" fails for a skill with a dot in its name; a folder starting with two dots is not seen. [P-14] [pattern C-8]
+- Haluk wants the repo public to use Inkspect's open source support; prepared on `chore/open-source`, not pushed. [P-7]
