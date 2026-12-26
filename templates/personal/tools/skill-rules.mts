@@ -17,7 +17,8 @@ type Block = { type: string; id?: string; name?: string; input?: Record<string, 
 type Entry = { type?: string; isMeta?: boolean; isCompactSummary?: boolean; promptSource?: string; origin?: { kind?: string }; message?: { content?: string | Block[] }; attachment?: { type?: string; origin?: { kind?: string }; prompt?: string | Block[] } };
 
 const read = (path: string) => (existsSync(path) ? readFileSync(path, "utf8").replace(/\r\n/g, "\n") : "");
-const FENCE = String.raw`^ {0,3}(\`{3,}|~{3,})[^\`\n]*\n[\s\S]*?^ {0,3}\1.*$`;
+// A code block ends at a line with only its own fence, or with the text.
+const FENCE = String.raw`^ {0,3}(\`{3,}(?=[^\`\n]*$)|~{3,})[\s\S]*?(?:^ {0,3}\1[\`~]*[ \t]*$|(?![\s\S]))`;
 const EDITS = /^(Edit|Write|MultiEdit|NotebookEdit)$/;
 
 const skillFile = (skill: string, root: string) =>
@@ -46,7 +47,7 @@ function matches(rule: Rule, path: string, root: string): boolean {
   const rel = relative(root, resolve(root, path));
   if (/^\.\.(?:[\\/]|$)/.test(rel) || isAbsolute(rel)) return false;
   const hits = (glob: string) => (glob.includes("/") ? matchesGlob(rel, glob.replace(/\/$/, "/**")) : matchesGlob(basename(rel), glob));
-  const front = /^---\n([\s\S]*?\n)---/.exec(read(skillFile(rule.skill, root) ?? ""))?.[1] ?? "";
+  const front = /^---\n((?:.*\n)*?)---[ \t]*(?:\n|$)/.exec(read(skillFile(rule.skill, root) ?? ""))?.[1] ?? "";
   const meta = /^metadata:\n((?:[ \t]+.*\n)*)/m.exec(front)?.[1] ?? "";
   const list = (key: string) => (new RegExp(String.raw`^\s+${key}:\s*["']?(.*?)["']?\s*$`, "m").exec(meta)?.[1] ?? "").split(/\s+/).filter(Boolean);
   const own = /^## Exceptions\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(read(join(root, ".devmind", `${rule.skill}.md`)))?.[1] ?? "";
@@ -104,7 +105,7 @@ function history(input: Input) {
 
 const NOT_THEIRS = new RegExp(String.raw`<pasted_content[\s\S]*?</pasted_content[^>]*>|${FENCE}|^ {0,3}>.*$`, "gm");
 // An apostrophe inside a word (`it's`) quotes nothing.
-const QUOTES = /"[^"\n]*"|“[^”\n]*”|«[^»\n]*»|‘[^’\n]*’|`[^`\n]*`|(?<!\w)'[^'\n]*'(?!\w)/g;
+const QUOTES = /(?<!`)(`+)(?!`)(?:.|\n(?!\s*\n))*?(?<!`)\1(?!`)|"[^"\n]*"|“[^”\n]*”|«[^»\n]*»|‘[^’\n]*’|(?<!\w)'[^'\n]*'(?!\w)/g;
 function skipped(skill: string, said: string[]): boolean {
   const skip = new RegExp(String.raw`\bskip\s+/?${skill.replace(/\./g, "\\.")}(?![\w:-]|\.\w)`, "i");
   return said.some((m) => (m.replace(NOT_THEIRS, "").replace(QUOTES, (q) => (/\bskip\b/i.test(q) ? "" : q)).match(/(?:[^\n.!?;]|\.(?=\w))+[.!?;]?/g) ?? []).some((s) => skip.test(s) && !/\b(don['’]?t|do\s+not|never|not)\b|\?$/i.test(s)));

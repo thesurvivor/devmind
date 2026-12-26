@@ -275,18 +275,23 @@ test("an example in a skill or a rule file is not read as a setting", () => {
   const p = setup(BEFORE);
   p.file("claude/skills/test-first/SKILL.md", '---\nname: test-first\ndescription: Tests first.\n---\n\n```yaml\n---\nmetadata:\n  files: "*.css"\n---\n```\n');
   assert.equal(p.write("src/a.ts").decision, "deny");
+  p.file("claude/skills/test-first/SKILL.md", '---\n---\n\n```yaml\nmetadata:\n  files: "*.css"\n---\n```\n');
+  assert.equal(p.write("src/a.ts").decision, "deny", "empty front matter");
+  assert.equal(setup("````markdown\n```\n" + BEFORE + "```\n````\n").write("src/a.ts").decision, "", "a shorter fence inside");
   for (const fence of ["```", "~~~~", "  ```"]) {
     const q = setup(`${fence}markdown\n${BEFORE}${fence}\n`);
     assert.equal(q.write("src/a.ts").decision, "", fence);
     assert.equal(q.prompt().text, "", fence);
+    assert.equal(setup(`${fence}markdown\n${fence} text\n${BEFORE}${fence}\n`).write("src/a.ts").decision, "", `text after ${fence} closes nothing`);
+    assert.equal(setup(`${fence}markdown\n${BEFORE}`).write("src/a.ts").decision, "", `unclosed ${fence}`);
     assert.equal(setup(`${fence}markdown\nexample\n${fence}\n${BEFORE}`).write("src/a.ts").decision, "deny", `after ${fence}`);
   }
 });
 
 test("a quoted skip opens nothing, a plain one still does", () => {
   const p = setup(BEFORE);
-  for (const s of ['Explain the phrase "skip test-first".', "What does 'skip test-first' do", "The hook says `skip test-first`.", "Explain “skip test-first” to me.", "«skip test-first» yazınca ne oluyor"]) assert.equal(p.write("src/a.ts", [says(s)]).decision, "deny", s);
-  for (const s of ["skip test-first", "It's fine, skip test-first, it's a typo", 'skip test-first for "a.ts"', 'between "a.ts" skip test-first and "b.ts"', "it's 'a.ts', skip test-first"]) assert.equal(p.write("src/a.ts", [says(s)]).decision, "", s);
+  for (const s of ['Explain the phrase "skip test-first".', "What does 'skip test-first' do", "The hook says `skip test-first`.", "Explain “skip test-first” to me.", "«skip test-first» yazınca ne oluyor", "What does `` `command` skip test-first `` mean", "What does `run it and\nskip test-first` mean"]) assert.equal(p.write("src/a.ts", [says(s)]).decision, "deny", s);
+  for (const s of ["skip test-first", "It's fine, skip test-first, it's a typo", 'skip test-first for "a.ts"', 'between "a.ts" skip test-first and "b.ts"', "it's 'a.ts', skip test-first", "`a` skip test-first `b`", "a ` b\n\nskip test-first\n\nc ` d"]) assert.equal(p.write("src/a.ts", [says(s)]).decision, "", s);
 });
 
 test("a transcript line with spaces between its fields counts", () => {
