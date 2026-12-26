@@ -106,7 +106,7 @@ A rule says what you want. A skill holds the steps to get there, so the agent do
 | [`feature`](templates/skills/feature/SKILL.md) | you ask for a feature | runs `test-first`, then `a11y-check` if the change is visible, then your project's own steps, and ends with one report |
 | [`session-end`](templates/skills/session-end/SKILL.md) | you say you're done for now | writes the session file, updates the memory, checks it, and asks you everything open in one message |
 
-You don't have to name them: "add a slugify helper" is enough for `test-first`.
+Once a skill is [installed](#install), you don't have to name it: "add a slugify helper" is enough for `test-first`.
 
 **They fit the project, not the other way round.** A skill describes the method and uses the tools your project already has. If one is missing, it offers to install it or to go on in a reduced mode, and the report says which checks didn't run.
 
@@ -144,7 +144,7 @@ Steps:
 10. Check: run `node --no-warnings .devmind/tools/graph.mts check` and tell me the result. Then list every file you created or changed, delete the temporary clone, and remind me to start a new session so the memory loads.
 ```
 
-Run the same prompt in your next project: the personal layer and the skills are already there, so it only sets up the project.
+Run the same prompt in your next project. It keeps your personal layer and the skills you have, sets up the new project, and asks again about skills, so you can add one you skipped before.
 
 ## What you get
 
@@ -183,7 +183,7 @@ Run the same prompt in your next project: the personal layer and the skills are 
 
 You mostly just work. The agent reads its memory at the start, keeps it current, and writes a short session file at the end.
 
-| You say | The agent |
+| You say | The agent (`feature` and `session-end` need those skills installed) |
 |---|---|
 | *(nothing)* | applies persona and project rules, and names them ("per P-3, asking before I delete this") |
 | "Add a page where users change their name." | runs `feature`: criteria first, then tests, code, an accessibility check and one report |
