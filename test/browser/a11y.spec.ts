@@ -81,3 +81,31 @@ test("a menu that the first walk closes is not reported as unreachable", async (
   await show(page, "button:focus-visible { outline: 3px solid #06c; }", menu + script);
   expect(await keyboardProblems(page)).toEqual([]);
 });
+
+test("a page without controls has no keyboard problems", async ({ page }) => {
+  await show(page, "", "<p>Text</p>");
+  expect(await keyboardProblems(page)).toEqual([]);
+});
+
+test("a scheme without controls has no keyboard problems", async ({ page }) => {
+  await show(page, "button:focus-visible { outline: 3px solid #06c; } @media (prefers-color-scheme: dark) { button { display: none; } }", BUTTONS);
+  expect(await keyboardProblems(page)).toEqual([]);
+});
+
+test("a control that closes before it can be measured is not reported for a distant change", async ({ page }) => {
+  const css = `${NO_OUTLINE} #after:focus { outline: 3px solid #06c; } main:has(#menu button:focus) #banner { background: #06c; }`;
+  const script = '<script>const item = menu.querySelector("button"); item.onfocus = () => (item.style.outline = "3px solid #06c"); item.onblur = () => (menu.hidden = true); item.focus();</script>';
+  await show(page, css, `${BANNER}<div id="menu"><button>Rename</button></div><button id="after">After</button>${script}`);
+  expect(await keyboardProblems(page)).toEqual([]);
+});
+
+test("asks for a check by hand when the ring is around a card that takes focus itself", async ({ page }) => {
+  await show(page, CARD, '<div class="card" tabindex="0" role="group"><button>First</button></div>');
+  expect(await keyboardProblems(page)).toEqual(["check by hand, focus changes something only away from the control in light, dark: <button>First</button>"]);
+});
+
+test("a hidden label over a distant change doesn't make it count", async ({ page }) => {
+  const css = `${NO_OUTLINE} label { position: absolute; top: 60px; left: 0; width: 600px; height: 80px; visibility: hidden; } main:has(input:focus) #banner { background: #06c; }`;
+  await show(page, css, `${BANNER}<label for="a">Name</label><input id="a"> <button>Second</button>`);
+  expect(await keyboardProblems(page)).toContain('check by hand, focus changes something only away from the control in light, dark: <input id="a">');
+});

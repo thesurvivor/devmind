@@ -43,6 +43,7 @@ export async function keyboardProblems(page: Page): Promise<string[]> {
   const measured = new Set<string>();
   const lost: Lost = new Map();
   for (const colorScheme of SCHEMES) {
+    if (!stops[colorScheme].length) continue;
     await page.emulateMedia({ colorScheme });
     problems.push(...(await walk(page, colorScheme, stops, measured, lost)));
   }
@@ -119,14 +120,14 @@ async function focusProblems(page: Page, stop: Locator, schemes: Scheme[]): Prom
     if (quiet && quiet.near >= 10) continue;
     // CSS alone shows nothing. Some libraries set the style from their focus handlers, so let those run too.
     const change = quiet && (await focusChange(page, stop, false));
-    if (change && change.near >= 10) continue;
-    // Something changed, but not where it would tell this control from another one.
-    if ((quiet?.anywhere ?? 0) >= 10 || (change?.anywhere ?? 0) >= 10) distant.push(colorScheme);
-    else if (change) invisible.push(colorScheme);
-    else {
-      review(`keyboard: ${schemes.slice(i).join(" and ")}, no focus style found, and it closes when it loses focus, check it by hand: ${html}`);
+    if (!change) {
+      review(`keyboard: ${schemes.slice(i).join(" and ")}, no focus style found on it, and it closes when it loses focus, check it by hand: ${html}`);
       break;
     }
+    if (change.near >= 10) continue;
+    // Something changed, but not where it would tell this control from another one.
+    if (quiet.anywhere >= 10 || change.anywhere >= 10) distant.push(colorScheme);
+    else invisible.push(colorScheme);
   }
   const problems: string[] = [];
   if (invisible.length) problems.push(`focus not visible in ${invisible.join(", ")}: ${html}`);
@@ -161,13 +162,14 @@ async function focusChange(page: Page, stop: Locator, quiet: boolean) {
   await setFocus(true);
   const focused = await look();
   const boxes = await stop.evaluate((e: HTMLElement) => {
+    const visible = (el: Element) => el.checkVisibility({ visibilityProperty: true });
     // shortcut: on a page with one control the card can be the whole content; give it a size limit if that hides a problem.
     let card = e;
     for (let up = e.parentElement; up && up !== document.body; up = up.parentElement) {
-      if ([...up.querySelectorAll("[data-a11y-stop]")].some((other) => other !== e && other.checkVisibility({ visibilityProperty: true }))) break;
+      if ([up, ...up.querySelectorAll("[data-a11y-stop]")].some((other) => other !== e && other.matches("[data-a11y-stop]") && visible(other))) break;
       card = up;
     }
-    return [e, card, ...((e as HTMLInputElement).labels ?? [])]
+    return [e, card, ...[...((e as HTMLInputElement).labels ?? [])].filter(visible)]
       .map((near) => near.getBoundingClientRect())
       .filter((box) => box.width && box.height)
       .map(({ left, top, right, bottom }) => ({ left, top, right, bottom }));
