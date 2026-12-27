@@ -1,6 +1,6 @@
 # Working memory
 
-Updated: 2026-12-26
+Updated: 2026-12-27
 
 Budget: 6000 characters; `graph.mts check` fails past it. Finished work and history go to the session file.
 
@@ -30,5 +30,4 @@ Long-term ones are in `semantic/decisions.md`; read them before changing skills,
 
 ## Next step
 
-1. Try the README's install prompt end to end in an empty project, the skills step above all.
-2. Workflow permissions with the merge gate (`proposals/2026-12-26-hands-off-workflows.md`, part 2), then Codex.
+1. Workflow permissions with the merge gate (`proposals/2026-12-26-hands-off-workflows.md`, part 2), then Codex.
