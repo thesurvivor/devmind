@@ -1,6 +1,6 @@
 # Workflows that run without approval boxes
 
-Status: part 1 approved 2026-12-26, part 2 open · extends AD-2 and AD-6 · session 2026-12-21-skills-and-workflows
+Status: part 1 approved 2026-12-26, part 2 postponed by Haluk 2026-12-27 (the website comes first) · extends AD-2 and AD-6 · session 2026-12-21-skills-and-workflows
 
 ## Why
 
@@ -29,6 +29,6 @@ The agent can't change the setting on its own: an ask rule in `~/.claude/setting
 
 ## Open
 
-- Where the permissions are written so the agent can't widen them itself (the persona file has an ask rule in Claude Code's settings).
-- Which approvals count as a person's when a review bot can approve too.
+- Where the permissions are written so the agent can't widen them itself (the persona file has an ask rule in Claude Code's settings). Suggestion, not answered: a file of its own under `~/.devmind/`, with the same ask rule.
+- Which approvals count as a person's when a review bot can approve too. Suggestion, not answered: an account GitHub doesn't mark as a bot and that didn't open the PR; someone who works alone can't approve their own PR, so there the agent asks for the merge in the chat.
 - Codex hooks can refuse but not ask, so gates carry over to it and boxes don't.

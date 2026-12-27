@@ -14,6 +14,8 @@ Long-term ones are in `semantic/decisions.md`; read them before changing skills,
 
 - **AD-2** (2026-12-21) A rule that names a skill (`uses: <skill>`) triggers it strictly: a UserPromptSubmit hook calls it, and a gate hook (PreToolUse or Stop running the skill's script) holds the work until the check passes. Claude Code and Codex both.
   affects: adapters/ · depends: AD-1 · source: 2026-12-21-skills-and-workflows
+- **AD-14** (2026-12-27) The website lives in a repo of its own, not in this one: this repo has no dependencies and is cloned for every install.
+  affects: — · depends: — · source: 2026-12-21-skills-and-workflows
 
 ## In progress
 
@@ -30,4 +32,5 @@ Long-term ones are in `semantic/decisions.md`; read them before changing skills,
 
 ## Next step
 
-1. Workflow permissions with the merge gate (`proposals/2026-12-26-hands-off-workflows.md`, part 2), then Codex.
+1. The website, in its own repo and sessions (AD-14, `proposals/2026-12-27-website.md`). Here: fix what its use of devmind brings up.
+2. Postponed until Haluk returns to it: workflow permissions with the merge gate (`proposals/2026-12-26-hands-off-workflows.md`, part 2), then Codex.

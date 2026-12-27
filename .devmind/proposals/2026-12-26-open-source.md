@@ -21,5 +21,5 @@ Status: public since 2026-12-26, files in `main` (devmind#18); Inkspect approved
 ## Open
 
 - A request sent before the approval isn't picked up by itself (devmind#17, devmind#19): a rerun of the workflow did nothing, a push did (an empty commit on devmind#19).
-- The new install step for skills hasn't been run end to end.
+- The install prompt was run end to end on 2026-12-27 with its `~` paths pointed at a throwaway folder; not yet with the real `~`, nor with Codex.
 - The Inkspect GitHub App can keep reviewing on credits next to the sponsored reviews; Haluk can turn that off in the panel.
