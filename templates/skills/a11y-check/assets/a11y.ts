@@ -39,19 +39,26 @@ export async function keyboardProblems(page: Page): Promise<string[]> {
   }
   for (const html of skipped) review(`keyboard: Tab skips this, is there another way to it? ${html}`);
 
-  // The first walk measures both schemes; the second only runs for controls the first scheme doesn't have.
-  const done = new Set<string>();
+  // Tab is pressed through both schemes, but the look of a focused control is measured once, for both at the same time.
+  const measured = new Set<string>();
+  const lost: Lost = new Map();
   for (const colorScheme of SCHEMES) {
-    if (stops[colorScheme].every((id) => done.has(id))) continue;
+    if (!stops[colorScheme].length) continue;
     await page.emulateMedia({ colorScheme });
-    problems.push(...(await walk(page, colorScheme, stops, done)));
+    if (!(await page.locator("[data-a11y-stop]").filter({ visible: true }).count())) {
+      review(`keyboard: ${colorScheme}, every control disappeared before Tab reached it; check that state by hand`);
+      continue;
+    }
+    problems.push(...(await walk(page, colorScheme, stops, measured, lost)));
   }
+  for (const { schemes, html } of lost.values()) problems.push(`not reached with Tab in ${schemes.join(", ")}: ${html}`);
   await page.evaluate(() => document.querySelectorAll("[data-a11y-stop]").forEach((e) => e.removeAttribute("data-a11y-stop")));
   return problems;
 }
 
 type Scheme = (typeof SCHEMES)[number];
 type Stops = Record<Scheme, string[]>;
+type Lost = Map<string, { schemes: Scheme[]; html: string }>;
 
 /** Numbers the controls Tab should reach in the current color scheme; a control keeps its number in the other one. */
 const markStops = (page: Page) =>
@@ -70,7 +77,7 @@ const markStops = (page: Page) =>
     return { stops, skipped: lost.map((e) => e.outerHTML.slice(0, 120)) };
   });
 
-async function walk(page: Page, walked: Scheme, stops: Stops, done: Set<string>): Promise<string[]> {
+async function walk(page: Page, walked: Scheme, stops: Stops, measured: Set<string>, lost: Lost): Promise<string[]> {
   const problems: string[] = [];
   const seen = new Set<string>();
   let misses = 0;
@@ -83,52 +90,58 @@ async function walk(page: Page, walked: Scheme, stops: Stops, done: Set<string>)
       if (seen.has(id)) break;
       seen.add(id);
       misses = 0;
-      if (!done.has(id)) {
-        done.add(id);
+      if (!measured.has(id)) {
+        measured.add(id);
         const schemes = SCHEMES.filter((scheme) => stops[scheme].includes(id));
         problems.push(...(await focusProblems(page, page.locator(`[data-a11y-stop="${id}"]`), schemes)));
         await page.emulateMedia({ colorScheme: walked });
       }
     } else if (++misses > 200) {
-      problems.push("keyboard walk incomplete: 200 Tab presses without reaching a new control; something may hold the focus");
+      problems.push(`keyboard walk incomplete in ${walked}: 200 Tab presses without reaching a new control; something may hold the focus`);
       break;
     }
     await page.keyboard.press("Tab");
   }
+  let gone = 0;
   for (const id of stops[walked]) {
-    if (done.has(id)) continue;
-    done.add(id);
+    if (seen.has(id)) continue;
     const stop = page.locator(`[data-a11y-stop="${id}"]`);
-    if (!(await stop.isVisible())) review(`keyboard: ${walked}, a control disappeared before Tab reached it; check that state by hand`);
-    else if (misses <= 200) problems.push(`not reached with Tab: ${await describe(stop)}`);
+    if (!(await stop.isVisible())) gone++;
+    else if (misses <= 200) lost.set(id, { schemes: [...(lost.get(id)?.schemes ?? []), walked], html: await describe(stop) });
   }
+  // The walk in light can close a menu that the walk in dark would need open.
+  if (gone) review(`keyboard: ${walked}, ${gone} control(s) disappeared before Tab reached them; check that state by hand`);
   return problems;
 }
 
 async function focusProblems(page: Page, stop: Locator, schemes: Scheme[]): Promise<string[]> {
   const html = await describe(stop);
   const invisible: string[] = [];
+  const distant: string[] = [];
   for (const [i, colorScheme] of schemes.entries()) {
     await page.emulateMedia({ colorScheme });
-    // shortcut: a far change counts here, for a ring drawn around the card. A page that listens for focus on window
-    // before this runs can fake one; look only near the control and its card if that ever hides a real problem.
     const quiet = await focusChange(page, stop, true);
-    if (quiet && quiet.anywhere >= 10) continue;
+    if (quiet && quiet.near >= 10) continue;
     // CSS alone shows nothing. Some libraries set the style from their focus handlers, so let those run too.
     const change = quiet && (await focusChange(page, stop, false));
     if (!change) {
-      review(`keyboard: ${schemes.slice(i).join(" and ")}, no focus style found, and it closes when it loses focus, check it by hand: ${html}`);
+      review(`keyboard: ${schemes.slice(i).join(" and ")}, no focus style found on it, and it closes when it loses focus, check it by hand: ${html}`);
       break;
     }
     if (change.near >= 10) continue;
-    if (change.anywhere >= 10) review(`keyboard: ${colorScheme}, focus changes something only away from the control, does it show where focus is? ${html}`);
+    // Something changed, but not where it would tell this control from another one.
+    if (quiet.anywhere >= 10 || change.anywhere >= 10) distant.push(colorScheme);
     else invisible.push(colorScheme);
   }
-  return invisible.length ? [`focus not visible in ${invisible.join(", ")}: ${html}`] : [];
+  const problems: string[] = [];
+  if (invisible.length) problems.push(`focus not visible in ${invisible.join(", ")}: ${html}`);
+  if (distant.length) problems.push(`check by hand, focus changes something only away from the control in ${distant.join(", ")}: ${html}`);
+  return problems;
 }
 
 /**
  * Clearly different pixels between the control without and with focus, near it and anywhere in the viewport.
+ * Near is the control, its label, and its own card: the largest element around it that holds no other Tab stop.
  * Quiet: the page's own focus handlers don't run, so a menu stays open and no status text changes.
  * Undefined when the control is gone, before or after losing focus.
  */
@@ -152,9 +165,22 @@ async function focusChange(page: Page, stop: Locator, quiet: boolean) {
   if (!(await stop.isVisible())) return undefined;
   await setFocus(true);
   const focused = await look();
-  const box = (await stop.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+  const boxes = await stop.evaluate((e: HTMLElement) => {
+    const visible = (el: Element) => el.checkVisibility({ visibilityProperty: true });
+    const shared = (el: Element) => [el, ...el.querySelectorAll("[data-a11y-stop]")].some((other) => other !== e && other.matches("[data-a11y-stop]") && visible(other));
+    // shortcut: on a page with one control the card can be the whole content; give it a size limit if that hides a problem.
+    let card = e;
+    for (let up = e.parentElement; up && up !== document.body; up = up.parentElement) {
+      if (shared(up)) break;
+      if (up.getClientRects().length) card = up; // display: contents has no box
+    }
+    return [e, card, ...[...((e as HTMLInputElement).labels ?? [])].filter((label) => visible(label) && !shared(label))]
+      .flatMap((near) => [...near.getClientRects()]) // one per line of a wrapped label
+      .filter((box) => box.width && box.height)
+      .map(({ left, top, right, bottom }) => ({ left, top, right, bottom }));
+  });
   return page.evaluate(
-    async ({ images, box }) => {
+    async ({ images, boxes }) => {
       const [a, b] = await Promise.all(
         images.map(async (base64) => {
           const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))]));
@@ -170,11 +196,11 @@ async function focusChange(page: Page, stop: Locator, quiet: boolean) {
         const x = (i / 4) % a.width;
         const y = Math.floor(i / 4 / a.width);
         count.anywhere++;
-        if (x >= box.x - 8 && x <= box.x + box.width + 8 && y >= box.y - 8 && y <= box.y + box.height + 8) count.near++;
+        if (boxes.some((b) => x >= b.left - 8 && x <= b.right + 8 && y >= b.top - 8 && y <= b.bottom + 8)) count.near++;
       }
       return count;
     },
-    { images: [without, focused], box },
+    { images: [without, focused], boxes },
   );
 }
 

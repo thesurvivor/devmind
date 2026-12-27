@@ -26,6 +26,7 @@ Known limits, left as they are (Haluk, 2026-12-27):
 - A comment after `metadata:` in a `SKILL.md` (`metadata: # note`) hides its `files` and `exceptions`.
 - `files` and `exceptions` one level deeper than `metadata:` are read as if they stood directly under it.
 - "skip <skill>" alone on a line inside inline code that runs over several lines opens the gate (last review of devmind#17).
+- `gate: before` can refuse an edit made right after the skill ran: seen once in devmind-web (2026-12-27), 3 seconds after the skill's result; the same edit passed on a retry. Probably the transcript wasn't on disk yet (a guess, not reproduced).
 
 ## Built (2026-12-26)
 

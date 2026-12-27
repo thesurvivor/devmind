@@ -1,0 +1,4 @@
+node_modules/
+test-results/
+# Copied from templates/ before each run, the way a project copies it.
+a11y.ts

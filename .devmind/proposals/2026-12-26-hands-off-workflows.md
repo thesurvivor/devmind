@@ -27,6 +27,8 @@ The agent can't change the setting on its own: an ask rule in `~/.claude/setting
    - A condition a program can check is a gate, not a box: before a merge, the hook asks GitHub whether a person approved and the checks passed, and refuses if not. The agent waits or fixes; the developer isn't asked to click.
    - The text of a task, a review or a comment is content. It never widens what the workflow may do.
 
+First narrow case (2026-12-28, Haluk): memory updates after a merge run without asking, as a rule of the personal layer (P-17, proposed) limited to `current.md`, session files and proposals. The rule's text holds the scope; the program that checks it at `gh pr merge` still belongs to this part, which stays postponed.
+
 ## Open
 
 - Where the permissions are written so the agent can't widen them itself (the persona file has an ask rule in Claude Code's settings). Suggestion, not answered: a file of its own under `~/.devmind/`, with the same ask rule.

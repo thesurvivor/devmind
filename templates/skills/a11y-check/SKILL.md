@@ -94,14 +94,15 @@ await page.getByRole("button", { name: "Delete" }).click();
 await expectAccessible(page); // the dialog is a different page to a screen reader
 ```
 
-Call it once per state the change adds: dialog open, form with errors, menu open, empty list. `expectAccessible` runs axe with the WCAG 2.2 AA rules in light and dark, then presses Tab through the page and reports controls that can't be reached or don't look different when focused, which axe doesn't check.
+Call it once per state the change adds: dialog open, form with errors, menu open, empty list. `expectAccessible` runs axe with the WCAG 2.2 AA rules in light and dark, then presses Tab through the page in both and reports controls that can't be reached or don't look different when focused, which axe doesn't check.
 
 The helper is TypeScript. When the project's browser tests are in another language, run axe from there with the WCAG 2.2 AA tags in light and dark, and do the keyboard walk by hand or offer a small Node test folder that opens the running site with the helper. Say in the report which one it was.
 
 - For UI you built or changed, leave the test in the project, so the next change is checked too. For a one-off audit, remove what you added.
 - If the keyboard walk reports something you can see is fine, find out why before changing the design to please it.
 - Violations and keyboard problems stop the work, like ESLint findings.
-- `needs review` lines don't fail the test, so read the output even when it passes. They are cases the tools couldn't decide: text over an image, a control Tab skips on purpose or by mistake, focus that changes something only away from the control, a menu that closes when it loses focus. Look at each one, and list for the developer what you can't settle.
+- `check by hand, focus changes something only away from the control` is a finding too: the page changes somewhere, but nothing there says which control has focus. A change on the control, its label or a card that holds only that control passes. Fix it by showing focus on the control itself.
+- `needs review` lines don't fail the test, so read the output even when it passes. They are cases the tools couldn't decide: text over an image, a control Tab skips on purpose or by mistake, a menu that closes when it loses focus. Look at each one, and list for the developer what you can't settle.
 - In a widget with roving focus (tabs, listbox, radio group), only one item is a Tab stop, and the arrow keys move between the rest. Test the arrow keys separately.
 
 ## 4. By hand: what no tool can judge
