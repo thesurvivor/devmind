@@ -45,6 +45,10 @@ export async function keyboardProblems(page: Page): Promise<string[]> {
   for (const colorScheme of SCHEMES) {
     if (!stops[colorScheme].length) continue;
     await page.emulateMedia({ colorScheme });
+    if (!(await page.locator("[data-a11y-stop]").filter({ visible: true }).count())) {
+      review(`keyboard: ${colorScheme}, every control disappeared before Tab reached it; check that state by hand`);
+      continue;
+    }
     problems.push(...(await walk(page, colorScheme, stops, measured, lost)));
   }
   for (const { schemes, html } of lost.values()) problems.push(`not reached with Tab in ${schemes.join(", ")}: ${html}`);
@@ -163,14 +167,15 @@ async function focusChange(page: Page, stop: Locator, quiet: boolean) {
   const focused = await look();
   const boxes = await stop.evaluate((e: HTMLElement) => {
     const visible = (el: Element) => el.checkVisibility({ visibilityProperty: true });
+    const shared = (el: Element) => [el, ...el.querySelectorAll("[data-a11y-stop]")].some((other) => other !== e && other.matches("[data-a11y-stop]") && visible(other));
     // shortcut: on a page with one control the card can be the whole content; give it a size limit if that hides a problem.
     let card = e;
     for (let up = e.parentElement; up && up !== document.body; up = up.parentElement) {
-      if ([up, ...up.querySelectorAll("[data-a11y-stop]")].some((other) => other !== e && other.matches("[data-a11y-stop]") && visible(other))) break;
-      card = up;
+      if (shared(up)) break;
+      if (up.getClientRects().length) card = up; // display: contents has no box
     }
-    return [e, card, ...[...((e as HTMLInputElement).labels ?? [])].filter(visible)]
-      .map((near) => near.getBoundingClientRect())
+    return [e, card, ...[...((e as HTMLInputElement).labels ?? [])].filter((label) => visible(label) && !shared(label))]
+      .flatMap((near) => [...near.getClientRects()]) // one per line of a wrapped label
       .filter((box) => box.width && box.height)
       .map(({ left, top, right, bottom }) => ({ left, top, right, bottom }));
   });

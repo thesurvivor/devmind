@@ -35,5 +35,5 @@ jobs:
         with:
           node-version: "26"
       - run: npm ci
-      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npx playwright install --only-shell chromium # the runner image has the system libraries
       - run: npm test
