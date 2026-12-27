@@ -4,8 +4,9 @@
 //   gate: before     no matching file is edited until the skill ran in this session
 //   gate: after      when a matching file changed in a reply, the agent is sent back once to run it
 // Which files match is the skill's own say (`metadata:` in its SKILL.md: `files`, `exceptions`, globs with
-// spaces between); a project changes the exceptions in `.devmind/<skill>.md`. "skip <skill>" from the
-// developer opens the gate for the session. The guard asks when in doubt; this one lets the work go on.
+// spaces between); a project changes the exceptions in `.devmind/<skill>.md`. "skip <skill>" on a
+// line of its own in the developer's message opens the gate for the session. The guard asks when in
+// doubt; this one lets the work go on.
 // shortcut: a file written through a shell command isn't seen; read git status when that gets common.
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -104,20 +105,16 @@ function history(input: Input) {
 }
 
 const NOT_THEIRS = new RegExp(String.raw`<pasted_content[\s\S]*?</pasted_content[^>]*>|${FENCE}|^ {0,3}>.*$`, "gm");
-// An apostrophe inside a word (`it's`) quotes nothing.
-const QUOTES = /(?<!`)(`+)(?!`)(?:.|\n(?!\s*\n))*?(?<!`)\1(?!`)|"[^"\n]*"|“[^”\n]*”|«[^»\n]*»|‘[^’\n]*’|(?<!\w)'[^'\n]*'(?!\w)/g;
-function skipped(skill: string, said: string[]): boolean {
-  const skip = new RegExp(String.raw`\bskip\s+/?${skill.replace(/\./g, "\\.")}(?![\w:-]|\.\w)`, "i");
-  return said.some((m) => (m.replace(NOT_THEIRS, "").replace(QUOTES, (q) => (/\bskip\b/i.test(q) ? "" : q)).match(/(?:[^\n.!?;]|\.(?=\w))+[.!?;]?/g) ?? []).some((s) => skip.test(s) && !/\b(don['’]?t|do\s+not|never|not)\b|\?$/i.test(s)));
-}
+// Only a line of its own counts: whether a sentence means it is a guess.
+const skipped = (skill: string, said: string[]) => said.some((m) => new RegExp(String.raw`^ {0,3}skip[ \t]+/?${skill.replace(/\./g, "\\.")}\.?[ \t]*$`, "im").test(m.replace(NOT_THEIRS, "")));
 
 function answer(input: Input): object | undefined {
   const event = input.hook_event_name;
   const root = process.env.CLAUDE_PROJECT_DIR ?? input.cwd ?? process.cwd();
   const project = rulesIn(join(root, ".devmind/procedural/principles.md"), root);
   const personal = rulesIn(join(process.env.DEVMIND_HOME ?? join(homedir(), ".devmind"), "persona.md"), root);
-  // A project rule wins over a personal one about the same skill, unless that is `hard`.
-  const rules = [...personal.filter((r) => r.hard || !project.some((p) => p.skill === r.skill)), ...project];
+  // A project rule wins over a personal one about the same skill, unless that is `hard` or its own setting is wrong.
+  const rules = [...personal.filter((r) => r.hard || !project.some((p) => p.skill === r.skill && !p.problem)), ...project];
   const tell = (additionalContext: string) => ({ hookSpecificOutput: { hookEventName: event, additionalContext } });
 
   if (event === "UserPromptSubmit" && rules.length) {
@@ -150,7 +147,7 @@ function answer(input: Input): object | undefined {
   if (!held.length) return;
 
   const what = held.map((r) => `${r.name} (${r.text}) needs the \`${r.skill}\` skill`).join("; ");
-  const skip = `Only the developer can open this gate, by writing "skip ${held[0].skill}".`;
+  const skip = `Only the developer can open this gate, by writing "skip ${held[0].skill}" on a line of its own.`;
   return gate === "before"
     ? { hookSpecificOutput: { hookEventName: event, permissionDecision: "deny", permissionDecisionReason: `${what} before ${basename(path)} is edited. Run it, then make this edit. ${skip}` } }
     : { decision: "block", reason: `${what} for the files that changed. Run it before you finish. ${skip}` };

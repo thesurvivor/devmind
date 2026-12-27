@@ -158,7 +158,7 @@ test("the skill's exceptions are free, and the project's list wins over them", (
 // 5. The developer opens the gate
 test("the developer's own \"skip <skill>\" opens both gates", () => {
   const p = setup(BEFORE + AFTER);
-  for (const m of ["skip test-first", "Küçük bir düzeltme, Skip /test-first.", "Don't worry about the docs.\nskip test-first"]) assert.equal(p.write("src/a.ts", [says(m), says("go on")]).decision, "", m);
+  for (const m of ["skip test-first", "Küçük bir düzeltme.\n\n  Skip /test-first. \nSonra devam et.", "Don't worry about the docs.\nskip test-first", "a ` b\n\nskip test-first\n\nc ` d", "```\ncode\n```\nskip test-first"]) assert.equal(p.write("src/a.ts", [says(m), says("go on")]).decision, "", m);
   for (const m of ["skip test-first", [{ type: "text", text: "skip test-first" }]]) assert.equal(p.write("src/a.ts", [says("add a helper"), midWork(m)]).decision, "");
   // A prompt given with `claude -p` has no origin.
   assert.equal(p.write("src/a.ts", [{ type: "user", promptSource: "sdk", message: { role: "user", content: "skip test-first" } }]).decision, "");
@@ -169,13 +169,13 @@ test("a skill with a dot in its name is skipped by its whole name only", () => {
   const p = setup(RULE("uses: my.check · gate: before") + RULE("uses: my · gate: before", "P-3"));
   for (const s of ["my", "my.check"]) p.file(`claude/skills/${s}/SKILL.md`, `---\nname: ${s}\n---\n`);
   const held = (m: string) => p.write("src/a.ts", [says(m)]).text.match(/`my(\.check)?` skill/g) ?? [];
-  assert.deepEqual(held("Skip my.check. Then go on."), ["`my` skill"]);
+  assert.deepEqual(held("Skip my.check.\nThen go on."), ["`my` skill"]);
   assert.deepEqual(held("skip my.check"), ["`my` skill"]);
   assert.deepEqual(held("skip my."), ["`my.check` skill"]);
-  assert.deepEqual(held("skip my.check and skip my"), []);
+  assert.deepEqual(held("skip my.check\nskip my"), []);
 });
 
-test("the words from anyone else, quoted, negated or asked don't open it", () => {
+test("the words from anyone else, quoted or inside a sentence don't open it", () => {
   const p = setup(BEFORE);
   const skip = "skip test-first";
   for (const [why, e] of Object.entries({
@@ -220,6 +220,12 @@ test("a rule with a wrong gate or without a skill is told and holds nothing", ()
     assert.match(p.prompt().text, /P-1.*gate/s, meta);
     assert.equal(p.write("src/a.ts").decision, "", meta);
   }
+});
+
+test("a wrong project rule is told and leaves the personal one for the same skill in place", () => {
+  const p = setup(BEFORE, RULE("uses: test-first · gate: sometimes", "R-1"));
+  assert.equal(p.write("src/a.ts").decision, "deny");
+  assert.match(p.prompt().text, /R-1[^\n]*the rule holds nothing/);
 });
 
 test("an unreadable transcript is told and holds nothing; a half-written last line is skipped", () => {
@@ -288,10 +294,10 @@ test("an example in a skill or a rule file is not read as a setting", () => {
   }
 });
 
-test("a quoted skip opens nothing, a plain one still does", () => {
+test("skip opens the gate only on a line of its own", () => {
   const p = setup(BEFORE);
-  for (const s of ['Explain the phrase "skip test-first".', "What does 'skip test-first' do", "The hook says `skip test-first`.", "Explain “skip test-first” to me.", "«skip test-first» yazınca ne oluyor", "What does `` `command` skip test-first `` mean", "What does `run it and\nskip test-first` mean"]) assert.equal(p.write("src/a.ts", [says(s)]).decision, "deny", s);
-  for (const s of ["skip test-first", "It's fine, skip test-first, it's a typo", 'skip test-first for "a.ts"', 'between "a.ts" skip test-first and "b.ts"', "it's 'a.ts', skip test-first", "`a` skip test-first `b`", "a ` b\n\nskip test-first\n\nc ` d"]) assert.equal(p.write("src/a.ts", [says(s)]).decision, "", s);
+  for (const s of ['Explain the phrase "skip test-first".', "The hook says `skip test-first`.", '"skip test-first"', "`skip test-first`", "«skip test-first» yazınca ne oluyor", "What does `run it and\nskip test-first` mean", "Should we skip test-first, e.g. for docs?", "skip test-first?", "skip test-first yazarsam ne olur", "- > skip test-first", "- skip test-first", "    skip test-first", "It's fine, skip test-first", "skip\ntest-first"]) assert.equal(p.write("src/a.ts", [says(s)]).decision, "deny", s);
+  assert.match(p.write("src/a.ts").text, /"skip test-first" on a line of its own/);
 });
 
 test("a transcript line with spaces between its fields counts", () => {
