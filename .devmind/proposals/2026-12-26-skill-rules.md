@@ -10,7 +10,7 @@ A rule line gets `uses: <skill>` and, when it should hold work, `gate: before` (
 2. `gate: before`: editing a matching file is refused until the skill ran in this session; the refusal names the rule and the skill.
 3. `gate: after`: when a matching file changed in a reply and the skill hasn't run since the first such change in it, the agent is sent back once. A reply the developer interrupted goes on in the next one. (Per reply since the review of devmind#17; Haluk agreed.)
 4. Files on the skill's exception list are free, with the project's own list in `.devmind/<skill>.md`.
-5. "skip <skill>" in the developer's own message opens the gate for the session; the same words from the agent, a file or a tool don't.
+5. "skip <skill>" on a line of its own in the developer's message opens the gate for the session; the same words inside a sentence, a quote or a code block, or from the agent, a file or a tool, don't. (A line of its own since the third review of devmind#17; Haluk agreed 2026-12-27. Reading the intent out of a sentence was a guess that each review broke anew.)
 6. A skill that isn't installed, a gate on a plugin's skill, a broken rule or an unreadable transcript never locks the work; the agent is told what is wrong.
 
 ## Decided questions (each as suggested)
@@ -19,7 +19,12 @@ A rule line gets `uses: <skill>` and, when it should hold work, `gate: before` (
 - What does the gate check: that the skill ran, or that its result is there (a test exists)? Suggestion: that it ran; it works for any skill and language. A skill's own check can come later.
 - One PR or several? Suggestion: this for Claude Code first, then workflow permissions with the merge gate (`2026-12-26-hands-off-workflows.md`, part 2), then Codex.
 
-Known limit: a file written through a shell command isn't seen by either gate.
+Known limits, left as they are (Haluk, 2026-12-27):
+
+- A file written through a shell command isn't seen by either gate.
+- A code block closed by a line that mixes backticks and tildes counts as closed there; Markdown reads on.
+- A comment after `metadata:` in a `SKILL.md` (`metadata: # note`) hides its `files` and `exceptions`.
+- `files` and `exceptions` one level deeper than `metadata:` are read as if they stood directly under it.
 
 ## Built (2026-12-26)
 
