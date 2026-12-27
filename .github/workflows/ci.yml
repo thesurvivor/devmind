@@ -22,3 +22,18 @@ jobs:
           node-version: ${{ matrix.node }}
       - run: npm test
       - run: node --no-warnings .devmind/tools/graph.mts check
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: test/browser # has its own packages; the repo itself has none
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm test
