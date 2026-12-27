@@ -1,6 +1,6 @@
 # Working memory
 
-Updated: 2026-12-27
+Updated: 2026-12-28
 
 Budget: 6000 characters; `graph.mts check` fails past it. Finished work and history go to the session file.
 
@@ -16,6 +16,8 @@ Long-term ones are in `semantic/decisions.md`; read them before changing skills,
   affects: adapters/ · depends: AD-1 · source: 2026-12-21-skills-and-workflows
 - **AD-14** (2026-12-27) The website lives in a repo of its own, not in this one: this repo has no dependencies and is cloned for every install.
   affects: — · depends: — · source: 2026-12-21-skills-and-workflows
+- **AD-15** (2026-12-28) Browser tests live in `test/browser/` with their own `package.json` and CI job, so the repo itself keeps no dependencies.
+  affects: test/browser/, .github/workflows/ci.yml · depends: — · source: 2026-12-21-skills-and-workflows
 
 ## In progress
 
@@ -23,6 +25,8 @@ Long-term ones are in `semantic/decisions.md`; read them before changing skills,
 - Skill candidates (AD-4) are in `main` (devmind#14) and installed; first real skill candidate is C-8.
 - Guard setting is in `main` (devmind#15); turned on for Haluk, with two ask rules in `~/.claude/settings.json`. The `if git push` and `--git-dir` gaps are closed (devmind#16); what it still misses: `proposals/2026-12-26-guard-gaps.md`.
 - Rules that call a skill (AD-2) are in `main` for Claude Code (devmind#17) and installed for Haluk with P-15; known limits: `proposals/2026-12-26-skill-rules.md`.
+- The a11y-check helper's two false passes are fixed in `main` (devmind#24) and in both installed skill folders. The website's own copy, `e2e/a11y.ts` in its repo, is still the old one; its session updates it.
+- Memory updates after a merge run without asking (P-17 in Haluk's personal layer); the first one was devmind#24's.
 
 ## Open questions
 
