@@ -20,7 +20,7 @@ Long-term ones are in `semantic/decisions.md`; read them before changing skills,
 - `session-end` is in `main` (devmind#13) and installed in both skill folders; first real close 2026-12-26. Not tried: Codex.
 - Skill candidates (AD-4) are in `main` (devmind#14) and installed; first real skill candidate is C-8.
 - Guard setting is in `main` (devmind#15); turned on for Haluk, with two ask rules in `~/.claude/settings.json`. The `if git push` and `--git-dir` gaps are closed (devmind#16); what it still misses: `proposals/2026-12-26-guard-gaps.md`.
-- Rules that call a skill (AD-2) are built for Claude Code (devmind#17) and installed for Haluk with P-15: `proposals/2026-12-26-skill-rules.md`.
+- Rules that call a skill (AD-2) are in `main` for Claude Code (devmind#17) and installed for Haluk with P-15; known limits: `proposals/2026-12-26-skill-rules.md`.
 
 ## Open questions
 
@@ -30,6 +30,5 @@ Long-term ones are in `semantic/decisions.md`; read them before changing skills,
 
 ## Next step
 
-1. If devmind#17 (skill rules) is still open: merge it, then copy `skill-rules.mts` to `~/.devmind/tools/`. Inkspect reviews pull requests for free as open source: `proposals/2026-12-26-open-source.md`.
-2. Try the README's install prompt end to end in an empty project, the skills step above all.
-3. Workflow permissions with the merge gate (`proposals/2026-12-26-hands-off-workflows.md`, part 2), then Codex.
+1. Try the README's install prompt end to end in an empty project, the skills step above all.
+2. Workflow permissions with the merge gate (`proposals/2026-12-26-hands-off-workflows.md`, part 2), then Codex.

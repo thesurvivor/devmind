@@ -1,6 +1,6 @@
 # Rules that trigger a skill
 
-Status: criteria and the three suggestions confirmed by Haluk 2026-12-26, in progress · opened 2026-12-26 · builds AD-2 · session 2026-12-21-skills-and-workflows
+Status: built for Claude Code and merged (devmind#17), Codex open · opened 2026-12-26 · builds AD-2 · session 2026-12-21-skills-and-workflows
 
 A rule line gets `uses: <skill>` and, when it should hold work, `gate: before` (no matching file is edited until the skill ran) or `gate: after` (the reply doesn't end until it ran).
 
@@ -25,6 +25,7 @@ Known limits, left as they are (Haluk, 2026-12-27):
 - A code block closed by a line that mixes backticks and tildes counts as closed there; Markdown reads on.
 - A comment after `metadata:` in a `SKILL.md` (`metadata: # note`) hides its `files` and `exceptions`.
 - `files` and `exceptions` one level deeper than `metadata:` are read as if they stood directly under it.
+- "skip <skill>" alone on a line inside inline code that runs over several lines opens the gate (last review of devmind#17).
 
 ## Built (2026-12-26)
 
