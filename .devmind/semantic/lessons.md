@@ -13,3 +13,5 @@ Avoid memory (AV-n): things that went wrong and what to do instead. Keep it unde
   affects: templates/skills/ · depends: — · source: 2026-12-21-skills-and-workflows
 - **AV-3** (2026-12-22) Avoid: saying a developer preference is unrecorded after searching only this project and `~/.devmind/`. Instead: also grep other projects' `.devmind/` and `~/.claude/projects/*/memory/`. Why: "no Inkspect for memory-only PRs" (respec-app, 2026-12-09) was missed and nearly decided again.
   affects: templates/personal/ · depends: — · source: 2026-12-21-skills-and-workflows
+- **AV-4** (2026-12-26) Avoid: letting a guard predict what a shell command will do and patching each shape a review finds. Instead: allow only the plain shape it can prove safe (a flat `&&` chain) and ask for everything else. Why: on devmind#15 two rounds in a row found a way for a commit to reach `main` unasked, until the rule was narrowed.
+  affects: adapters/claude-code/hooks/devmind-guard.mts · depends: — · source: 2026-12-21-skills-and-workflows

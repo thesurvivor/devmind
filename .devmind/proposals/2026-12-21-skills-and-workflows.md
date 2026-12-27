@@ -120,8 +120,9 @@ Each goes through skill-creator's eval loop, then a real project, before release
 
 ## To verify before building
 
-- Claude Code: extra frontmatter (`uses`) accepted? Otherwise keep `uses:` in the rule line only.
-- Codex: where `hooks.json` is read; is `spawn_agent` on by default.
+- Claude Code: `uses` is not one of the documented SKILL.md fields; own keys go under `metadata` (checked 2026-12-26: Claude Code docs via Context7). So `uses:` stays in the rule line only.
+- Codex reads `hooks.json` from `$CODEX_HOME` (by default `~/.codex`) and from the project's `.codex/` (checked 2026-12-26: Codex source via Context7, not tried).
+- Codex: is `spawn_agent` on by default.
 - Can a subagent ask the user? Assumed no; the design above doesn't need it.
 
 ## Not in this proposal

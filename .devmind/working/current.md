@@ -14,25 +14,22 @@ Long-term ones are in `semantic/decisions.md`; read them before changing skills,
 
 - **AD-2** (2026-12-21) A rule that names a skill (`uses: <skill>`) triggers it strictly: a UserPromptSubmit hook calls it, and a gate hook (PreToolUse or Stop running the skill's script) holds the work until the check passes. Claude Code and Codex both.
   affects: adapters/ · depends: AD-1 · source: 2026-12-21-skills-and-workflows
-- **AD-4** (2026-12-21) Work that repeats as `[own]` across sessions is offered as a skill candidate; the developer chooses. Any flow can also be turned into a skill on request. Skills are made only with the agent's skill creator (Claude Code: the skill-creator plugin; Codex: its `.system/skill-creator`).
-  affects: templates/personal/tools/scan.mts · depends: AD-3 · source: 2026-12-21-skills-and-workflows
-- **AD-7** (2026-12-21) The starter pack ships `test-first`, `a11y-check`, the session-end routine as a skill, and one example workflow, `feature`: test-first, a11y-check when the UI changed, report (changed 2026-12-22 from `component`: workflows must fit backend work too).
-  affects: templates/ · depends: AD-5, AD-6 · source: 2026-12-21-skills-and-workflows
 
 ## In progress
 
-- `session-end` is in `main` (devmind#13) and installed in both skill folders. Not tried: a real close, Codex.
-- Skill candidates (AD-4) are in `main` (devmind#14) and installed. Not tried: `session-end` run with the new step.
-- Guard setting on `feat/guard-setting`: PR devmind#15 open, Inkspect rounds 1 to 3 fixed, waiting for round 4; turned on for Haluk, with two ask rules in `~/.claude/settings.json`. respec-app has its own guard and isn't covered.
+- `session-end` is in `main` (devmind#13) and installed in both skill folders; first real close 2026-12-26. Not tried: Codex.
+- Skill candidates (AD-4) are in `main` (devmind#14) and installed; first real skill candidate is C-8.
+- Guard setting is in `main` (devmind#15); turned on for Haluk, with two ask rules in `~/.claude/settings.json`. The `if git push` and `--git-dir` gaps are closed (devmind#16); what it still misses: `proposals/2026-12-26-guard-gaps.md`.
+- Rules that call a skill (AD-2) are built for Claude Code (devmind#17) and installed for Haluk with P-15: `proposals/2026-12-26-skill-rules.md`.
 
 ## Open questions
 
-- Unchecked: does Claude Code accept extra SKILL.md frontmatter such as `uses`? Where does Codex read `hooks.json`?
 - Codex PreToolUse hooks don't support `ask`, only `deny` (checked 2026-12-21: Codex source via Context7), so `devmind-guard.mts` asks don't carry over to Codex.
 - Outside JS: is Node a stated requirement or optional? The guard hook only knows JS package managers (design proposal, Gaps).
-- Before the repo goes public, rework the root `README.md` with Haluk (it doesn't mention or install the skills).
 - Community site: how a listed skill earns trust before its scripts run on someone's machine.
 
 ## Next step
 
-Merge devmind#15 if round 4 has no P1 or P2 (Haluk said yes), then AD-2 with part 2 of `proposals/2026-12-26-hands-off-workflows.md`: rules that trigger a skill through hooks, permissions and gates in a workflow.
+1. If devmind#17 (skill rules) is still open: merge it, then copy `skill-rules.mts` to `~/.devmind/tools/`. Inkspect reviews pull requests for free as open source: `proposals/2026-12-26-open-source.md`.
+2. Try the README's install prompt end to end in an empty project, the skills step above all.
+3. Workflow permissions with the merge gate (`proposals/2026-12-26-hands-off-workflows.md`, part 2), then Codex.

@@ -11,6 +11,7 @@ The part of devmind that is about you, not about a project. It lives on your mac
 | `projects.md` | projects that use devmind, for cross-project scans | agent |
 | `tools/scan.mts` | counts candidate sightings and writes proposals (no dependencies) | — |
 | `tools/flag.mts` | Claude Code `UserPromptSubmit` hook: queues messages that look like a correction or a standing preference (English and Turkish cues, no model call) | — |
+| `tools/skill-rules.mts` | Claude Code hook: a rule that names a skill calls it and can hold the work until it ran | — |
 | `flags.md` | that queue; the agent empties its project's lines at session end | hook, agent |
 | `guard.json` | optional: `{ "askBeforeCommitAndPush": false }` stops the guard hook from asking before a commit or push on a work branch | you |
 
@@ -23,6 +24,21 @@ The part of devmind that is about you, not about a project. It lives on your mac
 3. You approve, edit or reject it. Only an approved proposal becomes a `P-n` rule in `persona.md`. Saying "make this a global rule" skips step 1 and goes straight to a proposal.
 
 **How a skill gets in.** Work the agent does its own way (`[own]` in the session file) can become a skill. When a flow has several steps and could come back in other work, the agent adds it as a candidate the first time it appears, with `  kind: skill` on the line below, and tags it `[pattern C-n]` like any other. On the second session the scan writes a skill proposal; the agent fills in its steps, trigger and dependencies from the evidence. You approve, edit or reject it, and an approved one is built with the agent's skill creator. Saying "turn this into a skill" goes straight to a proposal.
+
+**How a rule calls a skill.** With Claude Code and the `skill-rules.mts` hook, a rule here or in a project's `.devmind/procedural/principles.md` can name a skill on the line below it:
+
+```markdown
+- **P-4** (2026-01-15) New code starts with its test.
+  scope: global · uses: test-first · gate: before · source: setup · confirmed: 2026-01-15
+```
+
+- `uses: <skill>`: the rule is repeated to the agent with every message.
+- `gate: before`: a matching file can't be edited until the skill ran in the session.
+- `gate: after`: when a matching file changed in a reply, the agent is sent back once to run the skill before it finishes.
+- Which files match is written in the skill (`metadata:` in its `SKILL.md`: `files` and `exceptions`, globs with spaces between; without them every file matches). A project changes the exceptions in `.devmind/<skill>.md` under `## Exceptions`, one glob per line, `!glob` to take one back out.
+- Write "skip <skill>" on a line of its own to open the gate for the session. Only your own message counts, not a quote or a code block in it.
+- A skill that isn't installed or a mistyped rule holds nothing, and the agent tells you. The same goes for a gate on a plugin's skill (`plugin:skill`), because the hook can't see whether it is there; `uses:` alone works.
+- Not seen: files the agent writes through a shell command.
 
 **Precedence.** A project rule wins over a persona rule when they conflict, and the agent says so. A persona rule marked `hard` wins everywhere.
 

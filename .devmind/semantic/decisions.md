@@ -27,3 +27,7 @@ Long-term memory: decisions the project can't do without (AD-n). Entries arrive 
   affects: templates/skills/ · depends: AD-6, AD-7 · source: 2026-12-21-skills-and-workflows
 - **AD-13** (2026-12-26) The session-end steps live in the `session-end` skill; the README keeps rules, formats and a short minimum. It runs when the developer says they are done.
   affects: templates/skills/session-end/, templates/project/README.md · depends: AD-7 · source: 2026-12-21-skills-and-workflows
+- **AD-4** (2026-12-21) Work that repeats as `[own]` across sessions is offered as a skill candidate; the developer chooses. Any flow can also be turned into a skill on request. Skills are made only with the agent's skill creator (Claude Code: the skill-creator plugin; Codex: its `.system/skill-creator`).
+  affects: templates/personal/tools/scan.mts · depends: AD-3 · source: 2026-12-21-skills-and-workflows
+- **AD-7** (2026-12-21) The starter pack ships `test-first`, `a11y-check`, the session-end routine as a skill, and one example workflow, `feature`: test-first, a11y-check when the UI changed, report (changed 2026-12-22 from `component`: workflows must fit backend work too).
+  affects: templates/ · depends: AD-5, AD-6 · source: 2026-12-21-skills-and-workflows

@@ -13,4 +13,5 @@ Format (one rule per entry; the agent names the id when it applies one, e.g. "P-
 - **P-1** (YYYY-MM-DD) One sentence the agent can act on.
   scope: global · hard · source: <project>/<session file, or "setup"> · confirmed: YYYY-MM-DD
 Leave out "hard" unless the rule must beat project rules too.
+A rule can call a skill (README.md, "How a rule calls a skill"): add  uses: <skill>  and, to hold the work, gate: before  or  gate: after.
 -->
