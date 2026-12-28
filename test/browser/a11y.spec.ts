@@ -169,13 +169,18 @@ test("accepts the control's own outline, however far out it is drawn", async ({ 
   expect(await keyboardProblems(page)).toEqual([]);
 });
 
-test("a transparent outline doesn't make a distant change count", async ({ page }) => {
-  await show(page, "button:focus { outline: 2px solid transparent; outline-offset: 2px; } main:has(button:focus) #banner { background: #06c; }", BANNER + BUTTONS);
-  expect(await keyboardProblems(page)).toEqual([
-    "check by hand, focus changes something only away from the control in light, dark: <button>First</button>",
-    "check by hand, focus changes something only away from the control in light, dark: <button>Second</button>",
-  ]);
-});
+for (const [name, outline] of [
+  ["a transparent outline", "button:focus { outline: 20px solid transparent; outline-offset: 50px; }"],
+  ["an outline that is there without focus too", "button { outline: 3px solid #333; outline-offset: 90px; }"],
+])
+  test(`${name} around a distant change doesn't make it count`, async ({ page }) => {
+    const banner = '<p id="banner">Banner</p><div style="height: 40px"></div>';
+    await show(page, `${NO_OUTLINE} ${outline} main:has(button:focus) #banner { background: #06c; }`, `${banner}<div>${BUTTONS}</div>`);
+    expect(await keyboardProblems(page)).toEqual([
+      "check by hand, focus changes something only away from the control in light, dark: <button>First</button>",
+      "check by hand, focus changes something only away from the control in light, dark: <button>Second</button>",
+    ]);
+  });
 
 for (const [state, turnOff] of [["disabled", "b.disabled = true"], ["inert", "b.parentElement.inert = true"]])
   test(`asks for a look by hand at a control that is ${state} once Tab has passed it`, async ({ page }) => {
@@ -186,6 +191,12 @@ for (const [state, turnOff] of [["disabled", "b.disabled = true"], ["inert", "b.
     expect(problems).toEqual(['not reached with Tab in dark: <button id="s">Skipped</button>']);
     expect(lines).toEqual([expect.stringMatching(/^needs review, keyboard: dark, turned off before Tab reached it.*<button id="b"/)]);
   });
+
+test("reports a control that Tab skips in dark, also when it is turned off later in that walk", async ({ page }) => {
+  const script = `<script>a.addEventListener("focus", () => { if (${DARK}) b.focus(); }); c.addEventListener("focus", () => { if (${DARK}) a.disabled = true; });</script>`;
+  await show(page, RING, `<button id="a">First</button> <button id="b">Second</button> <button id="c">Third</button>${script}`);
+  expect(await keyboardProblems(page)).toEqual(['not reached with Tab in dark: <button id="a" disabled="">First</button>']);
+});
 
 test("measures focus in dark when the control closed in light before it could be measured", async ({ page }) => {
   const css = `${NO_OUTLINE} ${END_RING} @media (prefers-color-scheme: light) { main:has(#item:focus) #banner { background: #06c; } .closed { display: none; } }`;

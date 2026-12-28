@@ -81,6 +81,8 @@ const markStops = (page: Page) =>
 async function walk(page: Page, walked: Scheme, stops: Stops, measured: Measured, lost: Lost): Promise<string[]> {
   const problems: string[] = [];
   const seen = new Set<string>();
+  // Turned off by the walk in the other scheme; one that is turned off later may have been skipped while it was on.
+  const off = await page.locator("[data-a11y-stop]").evaluateAll((all) => all.filter((e) => e.matches(":disabled, [inert], [inert] *")).map((e) => (e as HTMLElement).dataset.a11yStop));
   let misses = 0;
   let pressed = false;
   await page.keyboard.press("Shift"); // from here on the browser treats focus as moved by keyboard (:focus-visible)
@@ -110,7 +112,7 @@ async function walk(page: Page, walked: Scheme, stops: Stops, measured: Measured
     if (seen.has(id)) continue;
     const stop = page.locator(`[data-a11y-stop="${id}"]`);
     if (!(await stop.isVisible())) gone++;
-    else if (await stop.evaluate((e) => e.matches(":disabled, [inert], [inert] *"))) review(`keyboard: ${walked}, turned off before Tab reached it; check that state by hand: ${await describe(stop)}`);
+    else if (off.includes(id)) review(`keyboard: ${walked}, turned off before Tab reached it; check that state by hand: ${await describe(stop)}`);
     else if (misses <= 200) lost.set(id, { schemes: [...(lost.get(id)?.schemes ?? []), walked], html: await describe(stop) });
   }
   // The walk in light can close a menu that the walk in dark would need open.
@@ -163,13 +165,16 @@ async function focusChange(page: Page, stop: Locator, quiet: boolean) {
       },
       { on, quiet },
     );
-  const look = async () => (await page.screenshot({ animations: "disabled", caret: "hide", scale: "css" })).toString("base64");
+  const look = async (style?: string) => (await page.screenshot({ animations: "disabled", caret: "hide", scale: "css", style })).toString("base64");
   if (!(await stop.isVisible())) return undefined;
   await setFocus(false);
   const without = await look();
   if (!(await stop.isVisible())) return undefined;
   await setFocus(true);
   const focused = await look();
+  // An outline belongs to the control however far out it is drawn: what changes without it is the outline itself.
+  const far = await stop.evaluate((e) => parseFloat(getComputedStyle(e).outlineOffset) + parseFloat(getComputedStyle(e).outlineWidth) > 8);
+  const bare = far ? await look(`[data-a11y-stop="${await stop.getAttribute("data-a11y-stop")}"] { outline: none !important; }`) : focused;
   const boxes = await stop.evaluate((e: HTMLElement) => {
     const visible = (el: Element) => el.checkVisibility({ visibilityProperty: true });
     const shared = (el: Element) => [el, ...el.querySelectorAll("[data-a11y-stop]")].some((other) => other !== e && other.matches("[data-a11y-stop]") && visible(other));
@@ -179,17 +184,14 @@ async function focusChange(page: Page, stop: Locator, quiet: boolean) {
       if (shared(up)) break;
       if (up.getClientRects().length) card = up; // display: contents has no box
     }
-    // An outline belongs to the control, however far out it is drawn.
-    const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(e);
-    const outline = outlineStyle === "none" ? 0 : Math.ceil(parseFloat(outlineWidth) + parseFloat(outlineOffset));
     return [e, card, ...[...((e as HTMLInputElement).labels ?? [])].filter((label) => visible(label) && !shared(label))]
-      .flatMap((near) => [...near.getClientRects()].map((box) => ({ box, margin: near === e ? Math.max(8, outline) : 8 }))) // one per line of a wrapped label
-      .filter(({ box }) => box.width && box.height)
-      .map(({ box, margin }) => ({ left: box.left - margin, top: box.top - margin, right: box.right + margin, bottom: box.bottom + margin }));
+      .flatMap((near) => [...near.getClientRects()]) // one per line of a wrapped label
+      .filter((box) => box.width && box.height)
+      .map(({ left, top, right, bottom }) => ({ left, top, right, bottom }));
   });
   return page.evaluate(
     async ({ images, boxes }) => {
-      const [a, b] = await Promise.all(
+      const [a, b, bare] = await Promise.all(
         images.map(async (base64) => {
           const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))]));
           const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d")!;
@@ -197,18 +199,19 @@ async function focusChange(page: Page, stop: Locator, quiet: boolean) {
           return context.getImageData(0, 0, bitmap.width, bitmap.height);
         }),
       );
+      // Text edges can shift by a shade between two screenshots of the same thing.
+      const differ = (one: ImageData, other: ImageData, i: number) => [0, 1, 2].some((c) => Math.abs(one.data[i + c] - other.data[i + c]) > 24);
       const count = { near: 0, anywhere: 0 };
       for (let i = 0; i < a.data.length; i += 4) {
-        // Text edges can shift by a shade between two screenshots of the same thing.
-        if (![0, 1, 2].some((c) => Math.abs(a.data[i + c] - b.data[i + c]) > 24)) continue;
+        if (!differ(a, b, i)) continue;
         const x = (i / 4) % a.width;
         const y = Math.floor(i / 4 / a.width);
         count.anywhere++;
-        if (boxes.some((b) => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom)) count.near++;
+        if (differ(b, bare, i) || boxes.some((b) => x >= b.left - 8 && x <= b.right + 8 && y >= b.top - 8 && y <= b.bottom + 8)) count.near++;
       }
       return count;
     },
-    { images: [without, focused], boxes },
+    { images: [without, focused, bare], boxes },
   );
 }
 
