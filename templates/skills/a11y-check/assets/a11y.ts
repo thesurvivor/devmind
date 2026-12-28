@@ -125,8 +125,8 @@ async function focusProblems(page: Page, stop: Locator, schemes: Scheme[], done:
   const invisible: string[] = [];
   const distant: string[] = [];
   for (const colorScheme of schemes) {
-    done(colorScheme);
     await page.emulateMedia({ colorScheme });
+    if (await stop.isVisible()) done(colorScheme); // hidden here: its own walk may still find it
     const quiet = await focusChange(page, stop, true);
     if (quiet && quiet.near >= 10) continue;
     // CSS alone shows nothing. Some libraries set the style from their focus handlers, so let those run too.
@@ -166,15 +166,18 @@ async function focusChange(page: Page, stop: Locator, quiet: boolean) {
       { on, quiet },
     );
   const look = async (style?: string) => (await page.screenshot({ animations: "disabled", caret: "hide", scale: "css", style })).toString("base64");
+  const outline = () => stop.evaluate((e) => ["Style", "Color", "Width", "Offset"].map((part) => getComputedStyle(e)[`outline${part}` as "outlineStyle"]).join());
   if (!(await stop.isVisible())) return undefined;
   await setFocus(false);
   const without = await look();
   if (!(await stop.isVisible())) return undefined;
+  const outlineWithout = await outline();
   await setFocus(true);
   const focused = await look();
   // An outline belongs to the control however far out it is drawn: what changes without it is the outline itself.
+  // shortcut: lengths before CSS transforms, so a ring on a control scaled up several times is missed; drop `far` if that comes up, it costs a screenshot per control.
   const far = await stop.evaluate((e) => parseFloat(getComputedStyle(e).outlineOffset) + parseFloat(getComputedStyle(e).outlineWidth) > 8);
-  const bare = far ? await look(`[data-a11y-stop="${await stop.getAttribute("data-a11y-stop")}"] { outline: none !important; }`) : focused;
+  const bare = !far || (await outline()) === outlineWithout ? focused : await look(`[data-a11y-stop="${await stop.getAttribute("data-a11y-stop")}"] { outline: none !important; }`);
   const boxes = await stop.evaluate((e: HTMLElement) => {
     const visible = (el: Element) => el.checkVisibility({ visibilityProperty: true });
     const shared = (el: Element) => [el, ...el.querySelectorAll("[data-a11y-stop]")].some((other) => other !== e && other.matches("[data-a11y-stop]") && visible(other));

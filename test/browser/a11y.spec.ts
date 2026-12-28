@@ -172,6 +172,7 @@ test("accepts the control's own outline, however far out it is drawn", async ({ 
 for (const [name, outline] of [
   ["a transparent outline", "button:focus { outline: 20px solid transparent; outline-offset: 50px; }"],
   ["an outline that is there without focus too", "button { outline: 3px solid #333; outline-offset: 90px; }"],
+  ["a see-through outline that is there without focus too", "button { outline: 20px solid rgb(0 0 0 / 0.5); outline-offset: 50px; }"],
 ])
   test(`${name} around a distant change doesn't make it count`, async ({ page }) => {
     const banner = '<p id="banner">Banner</p><div style="height: 40px"></div>';
@@ -205,4 +206,19 @@ test("measures focus in dark when the control closed in light before it could be
   const { problems, lines } = await problemsAndReview(page);
   expect(problems).toEqual(['focus not visible in dark: <button id="item" class="closed">Item</button>']);
   expect(lines).toEqual([expect.stringMatching(/^needs review, keyboard: light, no focus style found/)]);
+});
+
+test("measures focus in dark when the control was hidden there during the walk in light", async ({ page }) => {
+  const css = `${NO_OUTLINE} ${END_RING} @media (prefers-color-scheme: dark) { .off { display: none; } }`;
+  const script = `<script>document.addEventListener("keydown", () => item.classList.toggle("off", !${DARK}));</script>`;
+  await show(page, css, `<button id="item">Item</button>${END}${script}`);
+  expect(await keyboardProblems(page)).toEqual([expect.stringMatching(/^focus not visible in light: <button id="item"/), expect.stringMatching(/^focus not visible in dark: <button id="item"/)]);
+});
+
+test("a menu that is removed from the page when it loses focus is left for a look by hand", async ({ page }) => {
+  const script = '<script>const item = menu.querySelector("button"); item.addEventListener("blur", () => menu.remove()); item.focus();</script>';
+  await show(page, `${NO_OUTLINE} ${END_RING}`, `<div id="menu"><button>Rename</button></div>${END}${script}`);
+  const { problems, lines } = await problemsAndReview(page);
+  expect(problems).toEqual([]);
+  expect(lines[0]).toMatch(/^needs review, keyboard: light, no focus style found.*Rename/);
 });
