@@ -19,13 +19,34 @@ Each skill checks one thing well, but a feature is finished only when all the ch
 The project's own steps are in `.devmind/feature.md` at the root of the repo, if it exists:
 
 ```markdown
+Stage: design
+
 ## Steps
 
 - `api-contract` · when: a route or its schema changed · done: the contract check passes · after: test-first
 - without `a11y-check` · why: internal tool, checked by the design team
+
+## Later
+
+- PR #12: the copy button says nothing when the clipboard is blocked
 ```
 
 A step runs after the one it names, or last if it names none. That file wins over the table.
+
+## The stage
+
+A detail that matters in a finished product is noise while the main path doesn't work yet. `Stage:` in `.devmind/feature.md` says how far the project is. The developer sets it. No line means `polish`; in a project that is only starting, ask for the stage once, with the questions below, and write the answer down.
+
+| | `skeleton` | `design` | `polish` |
+|---|---|---|---|
+| Goal | the main path works end to end | layout and look are settled | ready for people to use |
+| Criteria | the main path, and what would lose data | the same, for what changed | edge cases too |
+| `a11y-check` | linter and axe | linter and axe | every layer, and the by-hand list |
+| Review findings | P1 and P2 | P1 and P2 | all, the P3s grouped |
+
+- In `skeleton` and `design`, build and test the main path. Write each edge case you notice, and each review finding that is a P3 or that normal use doesn't reach, as one line under `## Later`, with the pull request if there is one; don't reproduce, fix or ask about it. When the finding was a P1 or P2, say in one line that you filed it.
+- Security, lost data, and linter or axe findings are never postponed, whatever the review calls them.
+- When the stage's goal is reached, suggest the next stage. At the start of `polish`, drop the lines under `## Later` whose code is gone and bring the rest to the developer, a few at a time.
 
 ## 1. Plan the run
 
@@ -47,7 +68,9 @@ If you can't get a step to pass, don't go on as if it had: tell the developer wh
 
 ## 3. Report
 
-One report for the whole feature, in the developer's language. Take the lines each skill's own report asks for and keep them short.
+The message to the developer has three parts, in their language: what is done, in one or two sentences; what needs their decision, at most three items, each with a recommendation; and the one next step. More than three decisions: ask those that block the next step and file the rest under `## Later`. A check that failed or didn't run is always named.
+
+The details go into one report for the whole feature. It belongs in the pull request; without one, put it below the message. Take the lines each skill's own report asks for and keep them short.
 
 ```
 feature: <what was built>
