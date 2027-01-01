@@ -86,6 +86,11 @@ When a file is added to `procedural/`, add it to the list the agent loads (an `@
 
 Skip the session file when nothing was decided, checked or learned.
 
+## Working with the developer
+
+- **Messages.** A message to the developer has three parts: what is done, in one or two sentences; what needs their decision, at most three items, each with a recommendation; and the one next step. More than three decisions: ask those that block the next step and file the rest under `## Later` in `.devmind/feature.md`, to ask in the next message. Test counts, tables and reasoning go into the pull request. A check that failed or didn't run is always named.
+- **Checkers.** Before writing a checker, look for a maintained package that does it, and offer it (a new dependency needs the developer's yes). If there is none, a short by-hand list is the default. Write your own only when the developer chooses it. When an own checker needs its second round of fixes, stop and bring this choice back.
+
 ## Learning and unlearning
 
 - A lesson needs a reason: a bug that cost time, a decision that was nearly forgotten, or a convention the developer corrected.
