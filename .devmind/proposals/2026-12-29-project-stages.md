@@ -1,6 +1,6 @@
 # Stages, short reports, ready-made checkers
 
-Status: approved 2026-12-29 (1: yes, 2: A, 3: yes) · parts 1 and 2 and the rule in 3 applied 2026-12-29 · open: the helper (A), a PR of its own · opened 2026-12-29 · session 2026-12-21-skills-and-workflows
+Status: approved 2026-12-29 (1: yes, 2: A, 3: yes) · parts 1 and 2 and the rule in 3 applied 2026-12-29 · the helper (A) applied 2027-01-02 · opened 2026-12-29 · session 2026-12-21-skills-and-workflows
 
 **Why.** While the website was still a skeleton, four review rounds went into P3s about a copy button and a README reader, and five more (devmind#24, devmind#26) into edge cases of our own a11y helper. Nothing in devmind says that a detail can wait.
 

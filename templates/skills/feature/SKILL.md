@@ -46,7 +46,7 @@ A detail that matters in a finished product is noise while the main path doesn't
 
 - In `skeleton` and `design`, build and test the main path. Write each edge case you notice, and each review finding that is a P3 or that normal use doesn't reach, as one line under `## Later`, with the pull request if there is one; don't reproduce, fix or ask about it. When the finding was a P1 or P2, say in one line that you filed it.
 - Security, lost data, and linter or axe findings are never postponed, whatever the review calls them.
-- `a11y-check` counts as done in `skeleton` and `design` when the linter and axe are clean. Its helper also walks the page with Tab: fix what that reports when it keeps someone from using the main path by keyboard, and file the rest under `## Later`. The report names the by-hand list as left for `polish`.
+- `a11y-check` counts as done in `skeleton` and `design` when the linter and its browser test are clean. The report names the by-hand list as left for `polish`.
 - When the stage's goal is reached, suggest the next stage. At the start of `polish`, check each line under `## Later` against the code, drop the ones that are fixed or whose code is gone, and bring the rest to the developer, a few at a time.
 
 ## 1. Plan the run
