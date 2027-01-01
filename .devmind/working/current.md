@@ -1,6 +1,6 @@
 # Working memory
 
-Updated: 2026-12-29
+Updated: 2027-01-01
 
 Budget: 6000 characters; `graph.mts check` fails past it. Finished work and history go to the session file.
 
@@ -30,7 +30,7 @@ Long-term ones are in `semantic/decisions.md`; read them before changing skills,
 - Guard setting is in `main` (devmind#15); turned on for Haluk, with two ask rules in `~/.claude/settings.json`. The `if git push` and `--git-dir` gaps are closed (devmind#16); what it still misses: `proposals/2026-12-26-guard-gaps.md`.
 - Rules that call a skill (AD-2) are in `main` for Claude Code (devmind#17) and installed for Haluk with P-15; known limits: `proposals/2026-12-26-skill-rules.md`.
 - The a11y-check helper is fixed in `main` (devmind#24, devmind#26) and in both installed skill folders; known limits are in the description of devmind#26. It gets no more fixes: AD-17 replaces it, and the website waits for that version instead of copying devmind#26.
-- Stages and short reports (AD-16): branch `proposal/project-stages`; the installed `feature` copies follow after the merge.
+- Stages and short reports (AD-16) are in `main` (devmind#28) and in both installed `feature` copies. Not tried: the skill's own trials with the new text.
 - Memory updates after a merge run without asking (P-17 in Haluk's personal layer).
 
 ## Open questions
