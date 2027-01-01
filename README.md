@@ -102,7 +102,7 @@ A rule says what you want. A skill holds the steps to get there, so the agent do
 | Skill | Runs when | What it does |
 |---|---|---|
 | [`test-first`](templates/skills/test-first/SKILL.md) | you ask for new code | drafts acceptance criteria and waits for your yes, writes the tests, watches them fail, then writes the code |
-| [`a11y-check`](templates/skills/a11y-check/SKILL.md) | something the user sees changed | checks WCAG 2.2 AA with a linter, axe in a real browser and a keyboard walk, then lists what only a person can judge |
+| [`a11y-check`](templates/skills/a11y-check/SKILL.md) | something the user sees changed | checks WCAG 2.2 AA with a linter, and axe and Alfa in a real browser, then lists what only a person can judge |
 | [`feature`](templates/skills/feature/SKILL.md) | you ask for a feature | runs `test-first`, then `a11y-check` if the change is visible, then your project's own steps, and ends with one report |
 | [`session-end`](templates/skills/session-end/SKILL.md) | you say you're done for now | writes the session file, updates the memory, checks it, and asks you everything open in one message |
 

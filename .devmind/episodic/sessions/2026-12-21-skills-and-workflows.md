@@ -173,3 +173,7 @@ Sessions 2026-12-18 to 2026-12-21 in one conversation.
 - Inkspect on devmind#28, round 1: 1 P2 (the stage table left out the keyboard walk, which the helper runs and which stops the work) and 3 P3. Haluk said "Hepsini yap": the P2 and two P3s fixed, the third (four decisions that all block) left, merge if no P1 or P2 follows. [P-7] [P-14] [P-16]
 - Round 2 on devmind#28: no P1 or P2, one P3 left as it is. Merged (squash `e77e9f9`), branch deleted, both installed `feature` copies updated. [P-12] [P-14] [P-16]
 - Alfa's rule also runs without `alfa-test-utils`, which brings `axios` and `simple-git`: `alfa-act` and `alfa-rules` are enough (tried in a throwaway folder; same results, controls in iframes and shadow DOM seen too). [own]
+- Haluk confirmed seven criteria and three answers for the helper with Alfa: `focusChecked` names a control looked at by hand, three dev packages in `test/browser/`, no option for projects without Alfa. 221 lines became 41; the old 31 browser tests went, 10 new ones. [skill test-first] [P-7] [P-15]
+- AD-11 changed by AD-17: the sentence about our own keyboard walk went, focus findings stop the work. [AD-17]
+- First version found the named control by cutting its text at `>`, which a Tailwind class such as `[&>svg]` breaks; seen while reading the code, test added. [own]
+- New limit found by trying: Alfa can't read a stylesheet from another domain and then passes the control. In the skill text, with the by-hand Tab check as its cover. [own]
